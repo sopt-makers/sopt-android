@@ -24,9 +24,12 @@
  */
 package org.sopt.official.feature.poke.v2.navigation
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
@@ -38,8 +41,15 @@ import org.sopt.official.core.navigation.MainTabRoute
 import org.sopt.official.feature.poke.v2.bridge.PokeEntryRoute
 import org.sopt.official.feature.poke.v2.bridge.navigation.PokeEntry
 import org.sopt.official.feature.poke.v2.component.PokeScaffold
+import org.sopt.official.feature.poke.v2.component.PokeSnackBarVisuals
+import org.sopt.official.feature.poke.v2.friend.PokeFriendRoute
 import org.sopt.official.feature.poke.v2.friend.navigation.PokeFriend
+import org.sopt.official.feature.poke.v2.friend.navigation.navigateToPokeFriend
+import org.sopt.official.feature.poke.v2.main.PokeMainRoute
 import org.sopt.official.feature.poke.v2.main.navigation.PokeMain
+import org.sopt.official.feature.poke.v2.notification.PokeNotificationRoute
+import org.sopt.official.feature.poke.v2.notification.navigation.PokeNotification
+import org.sopt.official.feature.poke.v2.notification.navigation.navigateToPokeNotification
 import org.sopt.official.feature.poke.v2.onboarding.PokeOnboardingRoute
 import org.sopt.official.feature.poke.v2.onboarding.navigation.PokeOnboarding
 import org.sopt.official.model.UserStatus
@@ -89,35 +99,76 @@ fun NavGraphBuilder.pokeGraph(
             )
         }
 
-        composable<PokeOnboarding> { backStackEntry ->
-            val snackbarHostState = rememberPokeGraphSnackbarHostState(navController, backStackEntry)
-            val scope = rememberCoroutineScope()
-
-            PokeScaffold(snackbarHostState = snackbarHostState) { innerPadding ->
-                PokeOnboardingRoute(
-                    navigateUp = navigateUp,
-                    onShowSnackbar = { visuals -> scope.launch { snackbarHostState.showSnackbar(visuals) } },
-                    navigateToProfile = navigateToProfile,
-                    modifier = Modifier.padding(innerPadding),
-                )
-            }
+        pokeComposable<PokeOnboarding>(navController, navigateUp) { innerPadding, onShowSnackbar, navigateUp ->
+            PokeOnboardingRoute(
+                navigateUp = navigateUp,
+                onShowSnackbar = onShowSnackbar,
+                navigateToProfile = navigateToProfile,
+                modifier = Modifier.padding(innerPadding),
+            )
         }
 
-        composable<PokeMain> {
-            // TODO PokeMainRoute
-            //  현재 상태(확인됨):
-            //  - 구현 시 PokeOnboarding과 동일하게 rememberPokeGraphSnackbarHostState(navController, backStackEntry)로
-            //    PokeOnboarding과 같은 snackbarHostState를 공유할 것.
+        pokeComposable<PokeMain>(navController, navigateUp) { innerPadding, onShowSnackbar, _ ->
+            PokeMainRoute(
+                navigateToPokeNotification = navController::navigateToPokeNotification,
+                navigateToPokeFriend = { navController.navigateToPokeFriend() },
+                navigateToProfile = navigateToProfile,
+                onShowSnackbar = onShowSnackbar,
+                paddingValues = innerPadding,
+            )
         }
 
-        composable<PokeNotification> {
-            // TODO PokeNotificationRoute (레거시 이관 예정)
+        pokeComposable<PokeNotification>(navController, navigateUp) { innerPadding, onShowSnackbar, navigateUp ->
+            PokeNotificationRoute(
+                navigateUp = navigateUp,
+                navigateToProfile = navigateToProfile,
+                onShowSnackbar = onShowSnackbar,
+                modifier = Modifier.padding(innerPadding),
+            )
         }
     }
 
-    composable<PokeFriend> {
-        // TODO PokeFriendRoute
-        //  PokeGraph 밖의 독립 destination이라 rememberPokeGraphSnackbarHostState(navController, backStackEntry)를
-        //  써도 PokeGraph를 조상으로 갖지 않으므로 로컬(비공유) SnackbarHostState로 안전하게 폴백한다.
+    // PokeGraph 밖의 독립 destination 이라 스낵바 호스트는 이 화면 전용(비공유)이다.
+    pokeComposable<PokeFriend>(navController, navigateUp) { innerPadding, onShowSnackbar, navigateUp ->
+        PokeFriendRoute(
+            userStatus = userStatus,
+            navigateUp = navigateUp,
+            navigateToProfile = navigateToProfile,
+            onShowSnackbar = onShowSnackbar,
+            modifier = Modifier.padding(innerPadding),
+        )
+    }
+}
+
+/**
+ * 콕 찌르기 화면 공통 destination 래퍼.
+ *
+ * [PokeGraph] 공유 스낵바 호스트를 연결한 [PokeScaffold] 로 [content] 를 감싸고,
+ * 스낵바 표시 람다(`onShowSnackbar`)와 Scaffold 의 `innerPadding` 을 넘긴다.
+ *
+ * [content] 로 넘기는 `navigateUp` 은 이 destination 이 `RESUMED` 일 때만 [navigateUp] 을 실행한다.
+ */
+private inline fun <reified T : Any> NavGraphBuilder.pokeComposable(
+    navController: NavController,
+    noinline navigateUp: () -> Unit,
+    crossinline content: @Composable (
+        innerPadding: PaddingValues,
+        onShowSnackbar: (PokeSnackBarVisuals) -> Unit,
+        navigateUp: () -> Unit,
+    ) -> Unit,
+) {
+    composable<T> { backStackEntry ->
+        val snackbarHostState = rememberPokeGraphSnackbarHostState(navController, backStackEntry)
+        val scope = rememberCoroutineScope()
+
+        PokeScaffold(snackbarHostState = snackbarHostState) { innerPadding ->
+            content(
+                innerPadding,
+                { visuals -> scope.launch { snackbarHostState.showSnackbar(visuals) } },
+                {
+                    if (backStackEntry.lifecycle.currentState == Lifecycle.State.RESUMED) navigateUp()
+                },
+            )
+        }
     }
 }
