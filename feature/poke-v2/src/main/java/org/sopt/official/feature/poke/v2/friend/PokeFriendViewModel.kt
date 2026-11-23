@@ -221,6 +221,9 @@ class PokeFriendViewModel @Inject constructor(
         val sheet = _uiState.value.messageSheet ?: return
         if (pokeJob?.isActive == true) return
 
+        // 응답이 느려도 사용자가 다시 누르지 않도록 즉시 닫는다. 결과(성공/실패)는 스낵바와 연출로 알린다.
+        closeMessageSheet()
+
         pokeJob = viewModelScope.launch {
             pokeUserUseCase(
                 userId = sheet.target.userId,
@@ -228,17 +231,14 @@ class PokeFriendViewModel @Inject constructor(
                 message = message.content,
             )
                 .onSuccess { pokedUser ->
-                    closeMessageSheet()
                     markPokedFriend(userId = sheet.target.userId)
                     getFriendListSummary()
-                    showPokeResult(pokedUser)
+                    showPokeResult(pokedUser, target = sheet.target)
                 }
                 .onApiError { _, _ ->
-                    closeMessageSheet()
                     emitErrorSnackbar()
                 }
                 .onFailure { throwable ->
-                    closeMessageSheet()
                     emitErrorSnackbar(throwable)
                 }
         }
@@ -262,8 +262,8 @@ class PokeFriendViewModel @Inject constructor(
         }
     }
 
-    private suspend fun showPokeResult(pokedUser: PokeUser) {
-        val user = pokedUser.toPokeUserUiState()
+    private suspend fun showPokeResult(pokedUser: PokeUser, target: PokeUserUiState) {
+        val user = pokedUser.toPokeUserUiState().withAnonymousNameOf(target)
         val relationChange = when {
             user.isBestFriend -> PokeRelationChangeState.BestFriend(user)
             user.isSoulMate -> PokeRelationChangeState.Soulmate(user)

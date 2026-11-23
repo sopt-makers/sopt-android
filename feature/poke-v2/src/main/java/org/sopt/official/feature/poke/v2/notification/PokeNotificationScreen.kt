@@ -25,6 +25,7 @@
 package org.sopt.official.feature.poke.v2.notification
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,6 +50,7 @@ import androidx.lifecycle.flowWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import org.sopt.official.designsystem.component.indicator.LoadingIndicator
 import org.sopt.official.feature.poke.v2.component.PokeMessageBottomSheet
 import org.sopt.official.feature.poke.v2.component.PokeMessageRow
 import org.sopt.official.feature.poke.v2.component.PokeRelationChangeOverlay
@@ -66,6 +68,7 @@ fun PokeNotificationRoute(
     navigateUp: () -> Unit,
     navigateToProfile: (Int) -> Unit,
     onShowSnackbar: (PokeSnackBarVisuals) -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: PokeNotificationViewModel = hiltViewModel()
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -115,7 +118,8 @@ fun PokeNotificationRoute(
         onNavigationIconClick = navigateUp,
         onProfileClick = navigateToProfile,
         onPokeClick = viewModel::onPokeButtonClick,
-        onRefresh = viewModel::onRefresh
+        onRefresh = viewModel::onRefresh,
+        modifier = modifier,
     )
 
     if (uiState.bottomSheetVisibility) {
@@ -149,13 +153,24 @@ private fun PokeNotificationScreen(
     onNavigationIconClick: () -> Unit,
     onProfileClick: (Int) -> Unit,
     onPokeClick: (PokeUserUiState) -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val isRefreshing = notifications.loadState.refresh is LoadState.Loading
+    val refreshState = notifications.loadState.refresh
+
+    // loadState.refresh 는 첫 진입 로딩과 당겨서 새로고침을 구분하지 않으므로,
+    // 인디케이터는 사용자가 당긴 경우에만 보여주고 첫 진입 로딩은 중앙 로딩으로 따로 그린다.
+    var isPullRefreshing by remember { mutableStateOf(false) }
+    LaunchedEffect(refreshState) {
+        if (refreshState !is LoadState.Loading) isPullRefreshing = false
+    }
+    val isInitialLoading = refreshState is LoadState.Loading && !isPullRefreshing && notifications.itemCount == 0
 
     PullToRefreshBox(
-        isRefreshing = isRefreshing,
+        modifier = modifier,
+        isRefreshing = isPullRefreshing,
         onRefresh = {
+            isPullRefreshing = true
             onRefresh()
             notifications.refresh()
         }
@@ -184,20 +199,24 @@ private fun PokeNotificationScreen(
                 )
             }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(
-                    count = notifications.itemCount
-                ) { index ->
-                    val notification = notifications[index]
+            if (isInitialLoading) {
+                LoadingIndicator()
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(
+                        count = notifications.itemCount
+                    ) { index ->
+                        val notification = notifications[index]
 
-                    notification?.let {
-                        PokeMessageRow(
-                            item = notification,
-                            onProfileClick = onProfileClick,
-                            onPokeClick = onPokeClick
-                        )
+                        notification?.let {
+                            PokeMessageRow(
+                                item = notification,
+                                onProfileClick = onProfileClick,
+                                onPokeClick = onPokeClick
+                            )
+                        }
                     }
                 }
             }

@@ -189,26 +189,23 @@ class PokeOnboardingViewModel @Inject constructor(
         val target = _uiState.value.pokeTarget ?: return
         val isAnonymous = _uiState.value.isAnonymous && !target.isAnonymousCheckboxLocked
 
+        // 응답이 느려도 사용자가 다시 누르지 않도록 즉시 닫는다. 결과(성공/실패)는 스낵바와 연출로 알린다.
+        dismissPokeMessageSheet()
+
         pokeJob = viewModelScope.launch {
             pokeUserUseCase(userId = target.userId, isAnonymous = isAnonymous, message = message.content)
                 .onSuccess { response ->
-                    _uiState.update {
-                        it.markPoked(target.userId).copy(
-                            pokeTarget = null, messages = persistentListOf()
-                        )
-                    }
+                    _uiState.update { it.markPoked(target.userId) }
                     _sideEffect.emit(
                         PokeOnboardingSideEffect.PokeCompleted(
-                            response.toPokeResultUiState(requestedFirstMeet = target.isFirstMeet),
+                            response.toPokeResultUiState(requestedFirstMeet = target.isFirstMeet, target = target),
                         ),
                     )
                 }
                 .onApiError { _, _ ->
-                    dismissPokeMessageSheet()
                     _sideEffect.emit(PokeOnboardingSideEffect.ShowError())
                 }
                 .onFailure { throwable ->
-                    dismissPokeMessageSheet()
                     _sideEffect.emit(PokeOnboardingSideEffect.ShowError(throwable.message))
                 }
         }

@@ -86,6 +86,9 @@ class PokeMainViewModel @Inject constructor(
 
     private var messageListJob: Job? = null
 
+    /** 콕 요청 진행 중 가드. 응답 전에는 같은 요청이 중복 전송되지 않게 한다. */
+    private var pokeJob: Job? = null
+
     init {
         load()
     }
@@ -142,15 +145,16 @@ class PokeMainViewModel @Inject constructor(
     }
 
     /**
-     * @param isFirstMeet 첫 만남(익명) 대상에게 보내는 콕인지. 성공 연출 판별에 사용.
+     * @param target 콕을 보내는 대상. 첫 만남 여부(성공 연출 판별)와 익명 이름 보완에 사용.
      */
-    private fun pokeUser(userId: Int, isAnonymous: Boolean, message: String, isFirstMeet: Boolean) {
-        viewModelScope.launch {
-            pokeUserUseCase(userId = userId, isAnonymous = isAnonymous, message = message)
+    private fun pokeUser(target: PokeUserUiState, isAnonymous: Boolean, message: String) {
+        if (pokeJob?.isActive == true) return
+
+        pokeJob = viewModelScope.launch {
+            pokeUserUseCase(userId = target.userId, isAnonymous = isAnonymous, message = message)
                 .onSuccess { response ->
-                    _uiState.update { it.markPoked(userId) }
-                    closeBottomSheet()
-                    handlePokeSuccess(response.toPokeResultUiState(requestedFirstMeet = isFirstMeet))
+                    _uiState.update { it.markPoked(target.userId) }
+                    handlePokeSuccess(response.toPokeResultUiState(requestedFirstMeet = target.isFirstMeet, target = target))
                 }
                 .onApiError { statusCode, message ->
                     Timber.e("statusCode: $statusCode, message: $message")
@@ -193,13 +197,12 @@ class PokeMainViewModel @Inject constructor(
 
     fun onMessageClick(message: PokeMessageUiState) {
         val target = _uiState.value.target ?: return
+        if (pokeJob?.isActive == true) return
 
-        pokeUser(
-            userId = target.userId,
-            isAnonymous = _uiState.value.isAnonymous,
-            message = message.content,
-            isFirstMeet = target.isFirstMeet
-        )
+        val isAnonymous = _uiState.value.isAnonymous
+        // 응답이 느려도 사용자가 다시 누르지 않도록 즉시 닫는다. 결과(성공/실패)는 스낵바와 연출로 알린다.
+        closeBottomSheet()
+        pokeUser(target = target, isAnonymous = isAnonymous, message = message.content)
     }
 
     fun closeBottomSheet() {
