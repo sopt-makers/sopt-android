@@ -24,6 +24,7 @@
  */
 package org.sopt.official.data.poke.source.remote
 
+import kotlinx.serialization.json.Json
 import org.sopt.official.data.poke.dto.request.GetFriendListDetailRequest
 import org.sopt.official.data.poke.dto.request.GetPokeMessageListRequest
 import org.sopt.official.data.poke.dto.request.GetPokeNotificationListRequest
@@ -44,12 +45,13 @@ import javax.inject.Inject
 
 class PokeRemoteDataSource @Inject constructor(
     private val service: PokeService,
+    private val json: Json,
 ) {
     suspend fun checkNewInPoke(): CheckNewInPokeResponse {
         val response = service.checkNewInPoke()
         return CheckNewInPokeResponse().apply {
             statusCode = response.code().toString()
-            responseMessage = response.message()
+            responseMessage = response.responseMessage(json)
             data = response.body()?.toEntity()
         }
     }
@@ -58,7 +60,7 @@ class PokeRemoteDataSource @Inject constructor(
         val response = service.getOnboardingPokeUserList(randomType, size)
         return GetOnboardingPokeUserListResponse().apply {
             statusCode = response.code().toString()
-            responseMessage = response.message()
+            responseMessage = response.responseMessage(json)
             data = response.body()?.toEntity()
         }
     }
@@ -67,7 +69,7 @@ class PokeRemoteDataSource @Inject constructor(
         val response = service.getPokeMe()
         return GetPokeMeResponse().apply {
             statusCode = response.code().toString()
-            responseMessage = response.message()
+            responseMessage = response.responseMessage(json)
             data = response.body()?.toEntity()
         }
     }
@@ -76,7 +78,7 @@ class PokeRemoteDataSource @Inject constructor(
         val response = service.getPokeFriend()
         return GetPokeFriendResponse().apply {
             statusCode = response.code().toString()
-            responseMessage = response.message()
+            responseMessage = response.responseMessage(json)
             data = response.body()?.map { it.toEntity() }
         }
     }
@@ -85,7 +87,7 @@ class PokeRemoteDataSource @Inject constructor(
         val response = service.getPokeFriendOfFriendList()
         return GetPokeFriendOfFriendListResponse().apply {
             statusCode = response.code().toString()
-            responseMessage = response.message()
+            responseMessage = response.responseMessage(json)
             data = response.body()?.map { it.toEntity() }
         }
     }
@@ -97,7 +99,7 @@ class PokeRemoteDataSource @Inject constructor(
             )
         return GetPokeNotificationListResponse().apply {
             statusCode = response.code().toString()
-            responseMessage = response.message()
+            responseMessage = response.responseMessage(json)
             data = response.body()?.toEntity()
         }
     }
@@ -106,7 +108,7 @@ class PokeRemoteDataSource @Inject constructor(
         val response = service.getFriendListSummary()
         return GetFriendListSummaryResponse().apply {
             statusCode = response.code().toString()
-            responseMessage = response.message()
+            responseMessage = response.responseMessage(json)
             data = response.body()?.toEntity()
         }
     }
@@ -119,7 +121,7 @@ class PokeRemoteDataSource @Inject constructor(
             )
         return GetFriendListDetailResponse().apply {
             statusCode = response.code().toString()
-            responseMessage = response.message()
+            responseMessage = response.responseMessage(json)
             data = response.body()?.toEntity()
         }
     }
@@ -131,7 +133,7 @@ class PokeRemoteDataSource @Inject constructor(
             )
         return GetPokeMessageListResponse().apply {
             statusCode = response.code().toString()
-            responseMessage = response.message()
+            responseMessage = response.responseMessage(json)
             data = response.body()?.toEntity()
         }
     }
@@ -147,7 +149,7 @@ class PokeRemoteDataSource @Inject constructor(
             )
         return PokeUserResponse().apply {
             statusCode = response.code().toString()
-            responseMessage = response.message()
+            responseMessage = response.responseMessage(json)
             data = response.body()?.toEntity()
         }
     }
