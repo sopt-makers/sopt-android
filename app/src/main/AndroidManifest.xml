@@ -108,18 +108,6 @@
         <activity
             android:name=".feature.mypage.soptamp.ui.AdjustSentenceActivity"
             android:exported="false" />
-        <activity
-            android:name=".feature.poke.onboarding.OnboardingActivity"
-            android:exported="false" />
-        <activity
-            android:name=".feature.poke.main.PokeMainActivity"
-            android:exported="false" />
-        <activity
-            android:name=".feature.poke.notification.PokeNotificationActivity"
-            android:exported="false" />
-        <activity
-            android:name=".feature.poke.friend.summary.FriendListSummaryActivity"
-            android:exported="false" />
 
         <activity
             android:name=".auth.AuthCodeHandlerActivity"
