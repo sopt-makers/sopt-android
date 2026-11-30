@@ -71,6 +71,12 @@ class SopletterTopicViewModel @Inject constructor(
             }
     }
 
+    fun dismissErrorDialog() {
+        _uiState.update { state ->
+            state.copy(isShowErrorDialog = false)
+        }
+    }
+
     fun retryFetchTopics() {
         _uiState.update { state ->
             state.copy(isShowErrorDialog = false)

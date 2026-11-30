@@ -69,6 +69,9 @@ class SopletterMainViewModel @Inject constructor(
     val sideEffect: SharedFlow<SopletterMainSideEffect> = _sideEffect.asSharedFlow()
     private val pendingRetries = mutableSetOf<RetryTarget>()
 
+    // 404 이후 프로필을 재조회한 결과. Unknown은 404가 아니거나 프로필 조회 자체가 실패한 경우
+    private enum class OnboardingCheck { Completed, Required, Unknown }
+
     private sealed interface RetryTarget {
         data class Messages(val isLoadMore: Boolean) : RetryTarget
         data class MessageDetail(val messageId: Long) : RetryTarget
@@ -147,10 +150,10 @@ class SopletterMainViewModel @Inject constructor(
                         isLoading = false,
                         isMessageRefreshing = false,
                         isPaging = false,
-                        isShowErrorDialog = onboardingStatus != false && !onboardingRequired,
+                        isShowErrorDialog = onboardingStatus != OnboardingCheck.Required && !onboardingRequired,
                     )
                 }
-                if (onboardingStatus != false && !onboardingRequired) {
+                if (onboardingStatus != OnboardingCheck.Required && !onboardingRequired) {
                     pendingRetries.add(RetryTarget.Messages(isLoadMore))
                 }
             }
@@ -186,7 +189,7 @@ class SopletterMainViewModel @Inject constructor(
                 _uiState.update { state ->
                     state.copy(isLoading = false)
                 }
-                if (onboardingStatus != false) {
+                if (onboardingStatus != OnboardingCheck.Required) {
                     _sideEffect.emit(
                         SopletterMainSideEffect.ShowSnackbar(
                             SopletterSnackbarVisuals(
@@ -213,6 +216,13 @@ class SopletterMainViewModel @Inject constructor(
         }
     }
 
+    fun dismissErrorDialog() {
+        pendingRetries.clear()
+        _uiState.update { state ->
+            state.copy(isShowErrorDialog = false)
+        }
+    }
+
     // ---------------- Memo detail dialog ----------------
 
     fun fetchMemoDetail(messageId: Long) = viewModelScope.launch {
@@ -232,7 +242,7 @@ class SopletterMainViewModel @Inject constructor(
             }
         }.onFailure { error ->
             val onboardingStatus = resolveOnboardingAfterNotFound(error)
-            if (onboardingStatus == true) {
+            if (onboardingStatus == OnboardingCheck.Completed) {
                 _sideEffect.emit(
                     SopletterMainSideEffect.ShowSnackbar(
                         visuals = SopletterSnackbarVisuals(
@@ -241,7 +251,7 @@ class SopletterMainViewModel @Inject constructor(
                         ),
                     ),
                 )
-            } else if (onboardingStatus != false && !_uiState.value.isShowOnboardingDialog) {
+            } else if (onboardingStatus != OnboardingCheck.Required && !_uiState.value.isShowOnboardingDialog) {
                 pendingRetries.add(RetryTarget.MessageDetail(messageId))
                 _uiState.update { state ->
                     state.copy(isShowErrorDialog = true)
@@ -305,7 +315,7 @@ class SopletterMainViewModel @Inject constructor(
                     isLiked = selectedMemoDetail.isLiked,
                     likeCount = selectedMemoDetail.likeCount,
                 )
-                if (resolveOnboardingAfterNotFound(error) != false) {
+                if (resolveOnboardingAfterNotFound(error) != OnboardingCheck.Required) {
                     showFailureSnackbar()
                 }
             }
@@ -397,7 +407,7 @@ class SopletterMainViewModel @Inject constructor(
                 _uiState.update { state ->
                     state.copy(isShowErrorDialog = pendingRetries.isNotEmpty())
                 }
-                if (onboardingStatus != false) showFailureSnackbar()
+                if (onboardingStatus != OnboardingCheck.Required) showFailureSnackbar()
             }
         }
     }
@@ -453,7 +463,7 @@ class SopletterMainViewModel @Inject constructor(
                         isShowErrorDialog = pendingRetries.isNotEmpty(),
                     )
                 }
-                if (onboardingStatus != false) showFailureSnackbar()
+                if (onboardingStatus != OnboardingCheck.Required) showFailureSnackbar()
             }
         }
     }
@@ -467,11 +477,11 @@ class SopletterMainViewModel @Inject constructor(
         }
     }
 
-    private suspend fun resolveOnboardingAfterNotFound(error: Throwable): Boolean? {
-        if (!error.isSopletterNotFound()) return null
+    private suspend fun resolveOnboardingAfterNotFound(error: Throwable): OnboardingCheck {
+        if (!error.isSopletterNotFound()) return OnboardingCheck.Unknown
 
-        val profile = profileUseCase.refresh().getOrNull() ?: return null
-        if (profile.isOnboarded) return true
+        val profile = profileUseCase.refresh().getOrNull() ?: return OnboardingCheck.Unknown
+        if (profile.isOnboarded) return OnboardingCheck.Completed
 
         pendingRetries.clear()
         _uiState.update { state ->
@@ -480,7 +490,7 @@ class SopletterMainViewModel @Inject constructor(
                 isShowOnboardingDialog = true,
             )
         }
-        return false
+        return OnboardingCheck.Required
     }
 
     private suspend fun showFailureSnackbar() {

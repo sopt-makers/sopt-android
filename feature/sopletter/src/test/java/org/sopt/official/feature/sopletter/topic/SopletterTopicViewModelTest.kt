@@ -88,6 +88,19 @@ class SopletterTopicViewModelTest {
         coVerify(exactly = 1) { onboardingRepository.getOnboarding() }
     }
 
+    @Test
+    fun `dismissing the network error dialog closes it without retrying`() = runTest {
+        coEvery { sopletterRepository.getTopics(null) } returns Result.failure(notFound())
+        coEvery { onboardingRepository.getOnboarding() } returns Result.success(profile(isOnboarded = true))
+
+        val viewModel = createViewModel()
+        viewModel.fetchTopics().join()
+        viewModel.dismissErrorDialog()
+
+        assertFalse(viewModel.uiState.value.isShowErrorDialog)
+        coVerify(exactly = 1) { sopletterRepository.getTopics(null) }
+    }
+
     private fun createViewModel() = SopletterTopicViewModel(
         sopletterRepository = sopletterRepository,
         profileUseCase = SopletterProfileUseCase(onboardingRepository),

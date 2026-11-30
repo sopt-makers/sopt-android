@@ -93,6 +93,7 @@ internal fun SopletterTopicRoute(
         },
         onNavigateToOnboarding = navigateToOnboarding,
         onErrorConfirm = viewModel::retryFetchTopics,
+        onErrorDismiss = viewModel::dismissErrorDialog,
     )
 }
 
@@ -104,6 +105,7 @@ private fun SopletterTopicScreen(
     onWriteClick: () -> Unit,
     onNavigateToOnboarding: () -> Unit,
     onErrorConfirm: () -> Unit,
+    onErrorDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -159,7 +161,10 @@ private fun SopletterTopicScreen(
     }
 
     if (uiState.isShowErrorDialog) {
-        NetworkErrorDialog(onConfirm = onErrorConfirm)
+        NetworkErrorDialog(
+            onConfirm = onErrorConfirm,
+            onDismiss = onErrorDismiss,
+        )
     }
 
     if (uiState.isShowOnboardingDialog) {
@@ -221,6 +226,7 @@ private fun SopletterTopicScreenPreview() {
             onWriteClick = {},
             onNavigateToOnboarding = {},
             onErrorConfirm = {},
+            onErrorDismiss = {},
         )
     }
 }

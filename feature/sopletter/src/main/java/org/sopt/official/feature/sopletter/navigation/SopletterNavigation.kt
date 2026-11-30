@@ -154,6 +154,7 @@ private fun SopletterNavHost(
                             popUpTo<SopletterEntry> { inclusive = true }
                         }
                     },
+                    navigateUp = navigateToHome,
                 )
             }
 

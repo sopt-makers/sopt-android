@@ -72,9 +72,10 @@ class SopletterWriteViewModel @Inject constructor(
 
     private fun fetchWriterProfile() {
         viewModelScope.launch {
-            profileUseCase.cachedNickname()?.let { nickname ->
-                _uiState.update { it.copy(writerName = nickname) }
-            }
+            val nickname = profileUseCase.cachedNickname()
+                ?: profileUseCase.refresh().getOrNull()?.nickname
+                ?: return@launch
+            _uiState.update { it.copy(writerName = nickname) }
         }
     }
 

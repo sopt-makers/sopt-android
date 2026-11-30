@@ -147,6 +147,7 @@ fun SopletterMainRoute(
         printDialogTitle = uiState.topicTitle,
         onReportClick = viewModel::openReportForm,
         onErrorConfirm = viewModel::retryError,
+        onErrorDismiss = viewModel::dismissErrorDialog,
         onWriteFABClick = {
             tracker.trackViewType(SopletterAnalyticsEvent.CLICK_WRITE_SOPTLETTER, viewType)
             navigateToWrite(viewModel.routeTopicId)
@@ -171,6 +172,7 @@ private fun SopletterMainScreen(
     printDialogTitle: String,
     onReportClick: () -> Unit,
     onErrorConfirm: () -> Unit,
+    onErrorDismiss: () -> Unit,
     onWriteFABClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -294,7 +296,10 @@ private fun SopletterMainScreen(
         }
 
         if (uiState.isShowErrorDialog) {
-            NetworkErrorDialog(onConfirm = onErrorConfirm)
+            NetworkErrorDialog(
+                onConfirm = onErrorConfirm,
+                onDismiss = onErrorDismiss,
+            )
         }
 
         if (uiState.isShowOnboardingDialog) {
@@ -383,6 +388,7 @@ private fun SopletterMainScreenPreview(
             printDialogTitle = previewState.topicTitle,
             onReportClick = {},
             onErrorConfirm = {},
+            onErrorDismiss = {},
             onWriteFABClick = {},
         )
     }
