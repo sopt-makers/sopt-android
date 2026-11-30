@@ -164,6 +164,13 @@ class DefaultSoptStorage @Inject constructor(
         }
     }
 
+    override suspend fun clearSopletterProfile() {
+        dataStore.edit { preferences ->
+            preferences.remove(KEY_ONBOARDING_COMPLETED)
+            preferences.remove(KEY_SOPLETTER_NICKNAME)
+        }
+    }
+
     override suspend fun clearAll() {
         dataStore.edit { preferences ->
             val isNotificationPermissionRequested = preferences[KEY_NOTIFICATION_PERMISSION_REQUESTED]

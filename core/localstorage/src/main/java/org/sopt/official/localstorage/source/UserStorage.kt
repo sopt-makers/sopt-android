@@ -45,6 +45,7 @@ import org.sopt.official.model.UserStatus
  * @param saveNotificationPermissionRequested 알림 권한 요청 여부 저장
  * @param saveNeedProfileSetup 플그 프로필 등록 화면 노출 필요 여부 저장
  * @param clearUser 유저 정보 초기화
+ * @param clearSopletterProfile 솝레터 온보딩 상태와 프로필 닉네임 캐시 초기화
  * */
 interface UserStorage {
     val userStatus: Flow<UserStatus>
@@ -64,4 +65,5 @@ interface UserStorage {
     suspend fun saveNotificationPermissionRequested(isRequested: Boolean)
     suspend fun saveNeedProfileSetup(needProfileSetup: Boolean)
     suspend fun clearUser()
+    suspend fun clearSopletterProfile()
 }
