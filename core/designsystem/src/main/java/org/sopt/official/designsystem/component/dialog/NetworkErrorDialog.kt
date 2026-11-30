@@ -37,10 +37,11 @@ import org.sopt.official.mds.theme.SoptTheme
  * 기본적으로 네트워크 장애 안내 문구와 단일 확인 버튼을 제공
  *
  * 동작 규칙:
- * - 다이얼로그 바깥 영역 탭 또는 뒤로가기 dismiss 시 [onConfirm]이 호출됩니다.
- * - 확인 버튼 클릭 시에도 [onConfirm]이 호출됩니다.
+ * - 다이얼로그 바깥 영역 탭 또는 뒤로가기 dismiss 시 [onDismiss]가 호출됩니다. (기본값: [onConfirm])
+ * - 확인 버튼 클릭 시에는 [onConfirm]이 호출됩니다.
  *
- * @param onConfirm 확인 버튼 클릭 또는 dismiss 시 실행할 콜백
+ * @param onConfirm 확인 버튼 클릭 시 실행할 콜백
+ * @param onDismiss 바깥 영역 탭 또는 뒤로가기 시 실행할 콜백
  * @param modifier 다이얼로그 컨테이너에 적용할 [Modifier]
  * @param title 다이얼로그 제목 (기본값: 네트워크 오류 안내)
  * @param content 다이얼로그 본문 설명 문구
@@ -51,6 +52,7 @@ import org.sopt.official.mds.theme.SoptTheme
 fun NetworkErrorDialog(
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
+    onDismiss: () -> Unit = onConfirm,
     title: String = "네트워크가 원활하지 않습니다.",
     content: String = "인터넷 연결을 확인하고 다시 시도해 주세요.",
     buttonText: String = "확인",
@@ -61,7 +63,7 @@ fun NetworkErrorDialog(
         type = MdsDialogType.INFORMATION,
         positiveButtonText = buttonText,
         onPositiveButtonClick = onConfirm,
-        onDismiss = onConfirm
+        onDismiss = onDismiss
     )
 }
 

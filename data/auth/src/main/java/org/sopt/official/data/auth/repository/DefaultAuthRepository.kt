@@ -37,11 +37,13 @@ import org.sopt.official.domain.auth.model.Auth
 import org.sopt.official.domain.auth.model.User
 import org.sopt.official.domain.auth.repository.AuthRepository
 import org.sopt.official.localstorage.source.TokenStorage
+import org.sopt.official.localstorage.source.UserStorage
 import javax.inject.Inject
 
 internal class DefaultAuthRepository @Inject constructor(
     private val authApi: AuthApi,
     private val tokenStorage: TokenStorage,
+    private val userStorage: UserStorage,
 ) : AuthRepository {
     override suspend fun createCode(request: User): Result<Unit> = suspendRunCatching {
         authApi.createCode(request.toCreateCodeRequest())
@@ -101,5 +103,7 @@ internal class DefaultAuthRepository @Inject constructor(
 
     override suspend fun clearUserToken() {
         tokenStorage.clearTokens()
+        // 다른 계정으로 로그인할 때 이전 계정의 솝레터 캐시가 남지 않도록 함께 제거
+        userStorage.clearSopletterProfile()
     }
 }
