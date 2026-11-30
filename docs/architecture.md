@@ -9,8 +9,7 @@
 ## Adding a module
 
 - feature, data 모듈은 `sopt("feature")`, domain 모듈은 `sopt("kotlin.jvm")`을 쓴다. Compose 화면이 있으면 `sopt("compose")`를 더한다.
-- 딥링크를 받는 모듈은 `sopt("deeplink")`를 더한다.
-- 새 data 모듈은 `app/build.gradle.kts`에, 새 feature 모듈은 `app`이나 `feature/main`에 추가한다.
+- 새 data 모듈은 `app/build.gradle.kts`에, 새 feature 모듈은 `feature/main`에 추가한다.
 
 ## app
 
