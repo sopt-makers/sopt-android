@@ -43,7 +43,6 @@ dependencies {
 
     // domain
     implementation(projects.domain.sopletter)
-    implementation(projects.data.sopletter)
 
     testImplementation(libs.mockk)
     testImplementation(libs.kotlin.coroutines.test)

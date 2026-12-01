@@ -192,3 +192,9 @@ fabric.properties
 
 .DS_Store
 .kotlin/
+
+# AI 에이전트 개인 파일
+.local/
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
