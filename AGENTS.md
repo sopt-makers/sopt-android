@@ -20,6 +20,7 @@ Ask first:
 
 - Changing dependencies, `build-logic`, `buildSrc`, or `.github/workflows/`
 - Adding local storage. Use DataStore, and decide how it is cleared on logout and account deletion.
+- Changing existing code to match the docs. The docs describe new code, and some modules don't follow them yet.
 
 ## Security
 
