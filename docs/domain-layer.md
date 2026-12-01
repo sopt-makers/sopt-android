@@ -16,8 +16,8 @@ class ValidateXxxUseCase @Inject constructor() {
 
 class XxxViewModel @Inject constructor(
     private val validateXxx: ValidateXxxUseCase,
-    private val xxxRepository: XxxRepository, // 호출 한 번으로 끝나면 레포지토리를 바로 쓴다
+    private val xxxRepository: XxxRepository,
 ) : ViewModel()
 ```
 
-- 레포지토리 함수 하나를 넘기기만 하는 UseCase는 만들지 않는다.
+- UseCase는 비즈니스 로직뿐 아니라 기능의 의도 표현과 계층 간 의존성 분리를 위해 쓸 수 있다. 명확한 책임 없이 레포지토리 함수를 넘기기만 하는 UseCase는 만들지 않는다.
