@@ -66,7 +66,7 @@ fun NavController.navigateToPoke(navOptions: NavOptions? = null) {
  *
  * nav stack 과 controller 는 전부 `feature:main`의 [navController] 가 소유한다 — poke-v2 는
  * 자체 `NavHost`/`rememberNavController()` 를 두지 않고, 전달받은 [navController] 위에
- * 자신의 destination 들만 얹는다(레거시 `feature.poke.navigation.pokeNavGraph` 와 동일한 구조).
+ * 자신의 destination 들만 얹는다.
  *
  * [PokeGraph] 의 자손인 destination들은 [rememberPokeGraphSnackbarHostState] 를 통해 같은
  * `SnackbarHostState` 를 공유한다(예: [PokeEntry] -> [PokeOnboarding] 로 이동해도 동일 인스턴스).
