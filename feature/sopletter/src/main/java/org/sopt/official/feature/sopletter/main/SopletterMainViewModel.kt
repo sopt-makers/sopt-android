@@ -24,7 +24,6 @@
  */
 package org.sopt.official.feature.sopletter.main
 
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -41,6 +40,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.sopt.official.domain.sopletter.model.SopletterMessage
 import org.sopt.official.domain.sopletter.repository.SopletterRepository
+import org.sopt.official.domain.sopletter.onboarding.usecase.SopletterProfileUseCase
+import org.sopt.official.feature.sopletter.common.util.isSopletterNotFound
 import org.sopt.official.feature.sopletter.common.model.SopletterSnackbarType
 import org.sopt.official.feature.sopletter.common.model.SopletterSnackbarVisuals
 import org.sopt.official.feature.sopletter.common.util.characterCount
@@ -56,64 +57,46 @@ import javax.inject.Inject
 class SopletterMainViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val sopletterRepository: SopletterRepository,
+    private val profileUseCase: SopletterProfileUseCase,
 ) : ViewModel(), SopletterMemoDetailDialogContract.Actions {
-    private val topicId: Long? = savedStateHandle.toRoute<SopletterMain>().topicId
+    val routeTopicId: Long = savedStateHandle.toRoute<SopletterMain>().topicId
+    private val pushMessageId: Long? = savedStateHandle.toRoute<SopletterMain>().messageId
 
     private val _uiState = MutableStateFlow(SopletterMainUiState())
     val uiState: StateFlow<SopletterMainUiState> = _uiState.asStateFlow()
 
     private val _sideEffect = MutableSharedFlow<SopletterMainSideEffect>()
     val sideEffect: SharedFlow<SopletterMainSideEffect> = _sideEffect.asSharedFlow()
+    private val pendingRetries = mutableSetOf<RetryTarget>()
+
+    // 404 이후 프로필을 재조회한 결과. Unknown은 404가 아니거나 프로필 조회 자체가 실패한 경우
+    private enum class OnboardingCheck { Completed, Required, Unknown }
+
+    private sealed interface RetryTarget {
+        data class Messages(val isLoadMore: Boolean) : RetryTarget
+        data class MessageDetail(val messageId: Long) : RetryTarget
+    }
 
     init {
-        initMessages(topicId = topicId)
+        fetchMessages()
+        openPushMessageDetail()
+    }
+
+    // 좋아요 푸시로 진입한 경우 목록 로드를 기다리지 않고 상세 모달을 바로 연다.
+    private fun openPushMessageDetail() {
+        val messageId = pushMessageId ?: return
+        fetchMemoDetail(messageId = messageId)
     }
 
     // ---------------- Main screen ----------------
 
-    fun initMessages(topicId: Long?) {
-        val currentState = _uiState.value
-        if (currentState.isInitialized && currentState.routeTopicId == topicId) return
-
-        _uiState.value = SopletterMainUiState(
-            routeTopicId = topicId,
-        )
-        if (topicId == null) {
-            refreshMainContent()
-        } else {
-            fetchMessages()
-        }
-    }
-
     fun refreshMainContent() {
-        if (_uiState.value.routeTopicId == null) {
-            fetchCta()
-        }
         fetchMessages()
-    }
-
-    fun fetchCta() = viewModelScope.launch {
-        if (_uiState.value.routeTopicId != null) return@launch
-
-        sopletterRepository.getCta()
-            .onSuccess { cta ->
-                _uiState.update { state ->
-                    state.copy(
-                        cta = cta.takeIf { it.showCta },
-                    )
-                }
-            }
-            .onFailure {
-                _uiState.update { state ->
-                    state.copy(cta = null)
-                }
-            }
     }
 
     fun fetchMessages(isLoadMore: Boolean = false) = viewModelScope.launch {
         val currentState = _uiState.value
         if (currentState.isLoading) return@launch
-        val routeTopicId = currentState.routeTopicId
 
         val cursor = if (isLoadMore) {
             if (!currentState.hasNext) return@launch
@@ -127,31 +110,23 @@ class SopletterMainViewModel @Inject constructor(
                 isLoading = true,
                 isMessageRefreshing = !isLoadMore && currentState.isInitialized,
                 isPaging = isLoadMore,
-                isShowErrorDialog = false,
+                isShowErrorDialog = pendingRetries.isNotEmpty(),
             )
         }
 
-        val result = if (routeTopicId == null) {
-            sopletterRepository.getDefaultMessages(cursor = cursor)
-        } else {
-            sopletterRepository.getTopicMessages(
-                topicId = routeTopicId,
-                cursor = cursor,
-            )
-        }
-
-        result
+        sopletterRepository.getTopicMessages(
+            topicId = routeTopicId,
+            cursor = cursor,
+        )
             .onSuccess { response ->
+                pendingRetries.remove(RetryTarget.Messages(isLoadMore))
                 _uiState.update { state ->
                     state.copy(
-                        routeTopicId = routeTopicId,
-                        selectedTopicId = response.topicId,
                         topicId = response.topicId,
                         topicTitle = response.title,
                         totalCount = response.totalCount,
                         nextCursor = response.nextCursor,
                         hasNext = response.hasNext,
-                        hasNormalTopic = response.hasNormalTopic,
                         memoList = if (isLoadMore) {
                             (state.memoList + response.messages)
                                 .distinctBy(SopletterMessage::messageId)
@@ -163,18 +138,23 @@ class SopletterMainViewModel @Inject constructor(
                         isLoading = false,
                         isMessageRefreshing = false,
                         isPaging = false,
-                        isShowErrorDialog = false,
+                        isShowErrorDialog = pendingRetries.isNotEmpty(),
                     )
                 }
             }
-            .onFailure {
+            .onFailure { error ->
+                val onboardingStatus = resolveOnboardingAfterNotFound(error)
+                val onboardingRequired = _uiState.value.isShowOnboardingDialog
                 _uiState.update { state ->
                     state.copy(
                         isLoading = false,
                         isMessageRefreshing = false,
                         isPaging = false,
-                        isShowErrorDialog = true,
+                        isShowErrorDialog = onboardingStatus != OnboardingCheck.Required && !onboardingRequired,
                     )
+                }
+                if (onboardingStatus != OnboardingCheck.Required && !onboardingRequired) {
+                    pendingRetries.add(RetryTarget.Messages(isLoadMore))
                 }
             }
     }
@@ -190,7 +170,7 @@ class SopletterMainViewModel @Inject constructor(
         _uiState.update { state ->
             state.copy(
                 isLoading = true,
-                isShowErrorDialog = false,
+                isShowErrorDialog = pendingRetries.isNotEmpty(),
             )
         }
 
@@ -204,17 +184,40 @@ class SopletterMainViewModel @Inject constructor(
                 }
                 _sideEffect.emit(SopletterMainSideEffect.NavigateToReportForm(url))
             }
-            .onFailure {
+            .onFailure { error ->
+                val onboardingStatus = resolveOnboardingAfterNotFound(error)
                 _uiState.update { state ->
-                    state.copy(
-                        isLoading = false,
-                        isShowErrorDialog = true,
+                    state.copy(isLoading = false)
+                }
+                if (onboardingStatus != OnboardingCheck.Required) {
+                    _sideEffect.emit(
+                        SopletterMainSideEffect.ShowSnackbar(
+                            SopletterSnackbarVisuals(
+                                message = "일시적인 오류가 발생했어요.",
+                                type = SopletterSnackbarType.FAILURE,
+                            ),
+                        ),
                     )
                 }
             }
     }
 
+    fun retryError() {
+        val retryTargets = pendingRetries.toList()
+        pendingRetries.clear()
+        _uiState.update { state ->
+            state.copy(isShowErrorDialog = false)
+        }
+        retryTargets.forEach { retryTarget ->
+            when (retryTarget) {
+                is RetryTarget.Messages -> fetchMessages(isLoadMore = retryTarget.isLoadMore)
+                is RetryTarget.MessageDetail -> fetchMemoDetail(retryTarget.messageId)
+            }
+        }
+    }
+
     fun dismissErrorDialog() {
+        pendingRetries.clear()
         _uiState.update { state ->
             state.copy(isShowErrorDialog = false)
         }
@@ -222,23 +225,37 @@ class SopletterMainViewModel @Inject constructor(
 
     // ---------------- Memo detail dialog ----------------
 
-    fun fetchMemoDetail(messageId: Long, memoColor: Color) = viewModelScope.launch {
-        val topicId = _uiState.value.topicId
-        if (topicId <= 0L) return@launch
+    fun fetchMemoDetail(messageId: Long) = viewModelScope.launch {
+        val topicId = routeTopicId
 
         sopletterRepository.getMessageDetail(
             topicId = topicId,
             messageId = messageId,
         ).onSuccess { detail ->
+            pendingRetries.remove(RetryTarget.MessageDetail(messageId))
             _uiState.update { state ->
                 state.copy(
-                    selectedMemoDetail = detail.toMemoDetailDialogState(memoColor = memoColor),
-                    isShowErrorDialog = false,
+                    topicId = topicId,
+                    selectedMemoDetail = detail.toMemoDetailDialogState(),
+                    isShowErrorDialog = pendingRetries.isNotEmpty(),
                 )
             }
-        }.onFailure {
-            _uiState.update { state ->
-                state.copy(isShowErrorDialog = true)
+        }.onFailure { error ->
+            val onboardingStatus = resolveOnboardingAfterNotFound(error)
+            if (onboardingStatus == OnboardingCheck.Completed) {
+                _sideEffect.emit(
+                    SopletterMainSideEffect.ShowSnackbar(
+                        visuals = SopletterSnackbarVisuals(
+                            message = "삭제되었거나 볼 수 없는 메시지예요",
+                            type = SopletterSnackbarType.WARNING,
+                        ),
+                    ),
+                )
+            } else if (onboardingStatus != OnboardingCheck.Required && !_uiState.value.isShowOnboardingDialog) {
+                pendingRetries.add(RetryTarget.MessageDetail(messageId))
+                _uiState.update { state ->
+                    state.copy(isShowErrorDialog = true)
+                }
             }
         }
     }
@@ -289,17 +306,17 @@ class SopletterMainViewModel @Inject constructor(
             result.onSuccess {
                 _uiState.update { state ->
                     state.copy(
-                        isShowErrorDialog = false,
+                        isShowErrorDialog = pendingRetries.isNotEmpty(),
                     )
                 }
-            }.onFailure {
+            }.onFailure { error ->
                 updateSelectedMemoLikeState(
                     memoId = selectedMemoDetail.memoId,
                     isLiked = selectedMemoDetail.isLiked,
                     likeCount = selectedMemoDetail.likeCount,
                 )
-                _uiState.update { state ->
-                    state.copy(isShowErrorDialog = true)
+                if (resolveOnboardingAfterNotFound(error) != OnboardingCheck.Required) {
+                    showFailureSnackbar()
                 }
             }
         }
@@ -368,13 +385,12 @@ class SopletterMainViewModel @Inject constructor(
                             }
                         }.toPersistentList(),
                         selectedMemoDetail = if (currentDetail?.memoId == updatedMessage.messageId) {
-                            updatedMessage.toMemoDetailDialogState(
-                                memoColor = currentDetail.memoColor,
-                            )
+                            updatedMessage.toMemoDetailDialogState()
+                                .copy(memoColor = currentDetail.memoColor)
                         } else {
                             currentDetail
                         },
-                        isShowErrorDialog = false,
+                        isShowErrorDialog = pendingRetries.isNotEmpty(),
                     )
                 }
 
@@ -386,18 +402,12 @@ class SopletterMainViewModel @Inject constructor(
                         ),
                     ),
                 )
-            }.onFailure {
+            }.onFailure { error ->
+                val onboardingStatus = resolveOnboardingAfterNotFound(error)
                 _uiState.update { state ->
-                    state.copy(isShowErrorDialog = false)
+                    state.copy(isShowErrorDialog = pendingRetries.isNotEmpty())
                 }
-                _sideEffect.emit(
-                    SopletterMainSideEffect.ShowSnackbar(
-                        visuals = SopletterSnackbarVisuals(
-                            message = "일시적인 오류가 발생했어요.",
-                            type = SopletterSnackbarType.FAILURE,
-                        ),
-                    ),
-                )
+                if (onboardingStatus != OnboardingCheck.Required) showFailureSnackbar()
             }
         }
     }
@@ -433,7 +443,7 @@ class SopletterMainViewModel @Inject constructor(
                             .toPersistentList(),
                         selectedMemoDetail = null,
                         isDeleteDialogVisible = false,
-                        isShowErrorDialog = false,
+                        isShowErrorDialog = pendingRetries.isNotEmpty(),
                     )
                 }
 
@@ -445,13 +455,15 @@ class SopletterMainViewModel @Inject constructor(
                         ),
                     ),
                 )
-            }.onFailure {
+            }.onFailure { error ->
+                val onboardingStatus = resolveOnboardingAfterNotFound(error)
                 _uiState.update { state ->
                     state.copy(
                         isDeleteDialogVisible = false,
-                        isShowErrorDialog = true,
+                        isShowErrorDialog = pendingRetries.isNotEmpty(),
                     )
                 }
+                if (onboardingStatus != OnboardingCheck.Required) showFailureSnackbar()
             }
         }
     }
@@ -465,6 +477,33 @@ class SopletterMainViewModel @Inject constructor(
         }
     }
 
+    private suspend fun resolveOnboardingAfterNotFound(error: Throwable): OnboardingCheck {
+        if (!error.isSopletterNotFound()) return OnboardingCheck.Unknown
+
+        val profile = profileUseCase.refresh().getOrNull() ?: return OnboardingCheck.Unknown
+        if (profile.isOnboarded) return OnboardingCheck.Completed
+
+        pendingRetries.clear()
+        _uiState.update { state ->
+            state.copy(
+                isShowErrorDialog = pendingRetries.isNotEmpty(),
+                isShowOnboardingDialog = true,
+            )
+        }
+        return OnboardingCheck.Required
+    }
+
+    private suspend fun showFailureSnackbar() {
+        _sideEffect.emit(
+            SopletterMainSideEffect.ShowSnackbar(
+                SopletterSnackbarVisuals(
+                    message = "일시적인 오류가 발생했어요.",
+                    type = SopletterSnackbarType.FAILURE,
+                ),
+            ),
+        )
+    }
+
     private fun updateSelectedMemoLikeState(
         memoId: Long,
         isLiked: Boolean,
@@ -475,7 +514,7 @@ class SopletterMainViewModel @Inject constructor(
             if (currentDetail.memoId != memoId) return@update state
 
             state.copy(
-                isShowErrorDialog = false,
+                isShowErrorDialog = pendingRetries.isNotEmpty(),
                 selectedMemoDetail = currentDetail.copy(
                     isLiked = isLiked,
                     likeCount = likeCount,

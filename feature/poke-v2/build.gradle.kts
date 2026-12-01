@@ -39,6 +39,7 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.navigation)
     implementation(projects.core.analytics)
+    implementation(projects.core.webview)
 
     // domain
     implementation(projects.domain.poke)
@@ -62,6 +63,7 @@ dependencies {
     // firebase
     implementation(platform(libs.firebase))
     implementation(libs.bundles.firebase)
+    implementation(libs.compose.paging)
 
     // etc
     implementation(libs.kotlin.collections.immutable)

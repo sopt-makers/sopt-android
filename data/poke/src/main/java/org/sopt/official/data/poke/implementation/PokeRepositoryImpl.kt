@@ -50,11 +50,7 @@ class PokeRepositoryImpl @Inject constructor(
 ) : PokeRepository {
 
     override suspend fun checkNewInPokeOnboarding(): Boolean {
-        if (!localDataSource.isAnonymousInPokeOnboarding) return false
-
-        return suspendRunCatching {
-            remoteDataSource.checkNewInPoke().isNew
-        }.getOrDefault(false)
+        return localDataSource.isAnonymousInPokeOnboarding
     }
 
     override suspend fun updateNewInPokeOnboarding() {

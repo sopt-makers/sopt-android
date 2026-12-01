@@ -34,19 +34,24 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.sopt.official.designsystem.SoptTheme
+import org.sopt.official.designsystem.component.dialog.NetworkErrorDialog
+import org.sopt.official.designsystem.component.indicator.LoadingIndicator
+import org.sopt.official.feature.sopletter.common.component.SopletterOnboardingRequiredDialog
 
 @Composable
 fun SopletterEntryRoute(
-    navigateToMain: () -> Unit,
+    navigateToTopic: () -> Unit,
     navigateToOnboarding: () -> Unit,
+    navigateUp: () -> Unit,
     viewModel: SopletterEntryViewModel = hiltViewModel(),
 ) {
     val isOnboardingCompleted by viewModel.isOnboardingCompleted.collectAsStateWithLifecycle()
+    val isShowErrorDialog by viewModel.isShowErrorDialog.collectAsStateWithLifecycle()
 
     LaunchedEffect(isOnboardingCompleted) {
         when (isOnboardingCompleted) {
-            true -> navigateToMain()
-            false -> navigateToOnboarding()
+            true -> navigateToTopic()
+            false -> Unit
             null -> Unit
         }
     }
@@ -56,4 +61,19 @@ fun SopletterEntryRoute(
             .fillMaxSize()
             .background(SoptTheme.colors.background),
     )
+
+    if (isOnboardingCompleted == null && !isShowErrorDialog) {
+        LoadingIndicator()
+    }
+
+    if (isShowErrorDialog) {
+        NetworkErrorDialog(
+            onConfirm = viewModel::refreshOnboardingStatus,
+            onDismiss = navigateUp,
+        )
+    }
+
+    if (isOnboardingCompleted == false) {
+        SopletterOnboardingRequiredDialog(onConfirm = navigateToOnboarding)
+    }
 }

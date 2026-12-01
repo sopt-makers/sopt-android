@@ -2,8 +2,8 @@
 compileSdk = "37"
 minSdk = "30"
 targetSdk = "37"
-appVersion = "4.9.1"
-versionCode = "40901"
+appVersion = "4.11.0"
+versionCode = "41100"
 
 kotlin = "2.4.20"
 kotlinx-serialization-json = "1.11.0"
@@ -67,7 +67,7 @@ playServicesAuth = "21.5.1"
 crashlytics = "3.0.8"
 firebase = "34.9.0"
 firebaseMessagingLifecycleKtx = "0.3.0"
-app-distribution = "5.2.1"
+app-distribution = "5.3.1"
 ktlint = "14.0.1"
 process-pheonix = "3.0.0"
 amplitude = "1.32.0"
@@ -76,7 +76,6 @@ constraintlayout = "2.2.2"
 benchmark-macro-junit4 = "1.5.0"
 androidx-baselineprofile = "1.5.0"
 profileinstaller = "1.4.1"
-code-gson = "2.13.2"
 
 semver = "2.1.0"
 
@@ -89,6 +88,7 @@ kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-
 kotlin-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinx-serialization-json" }
 kotlin-coroutines-google-play = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "kotlinx-coroutines" }
 kotlin-coroutines = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinx-coroutines" }
+kotlin-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 kotlin-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlin-collections-immutable = { group = "org.jetbrains.kotlinx", name = "kotlinx-collections-immutable", version.ref = "kotlinx-collections-immutable" }
 javax-inject = { group = "javax.inject", name = "javax.inject", version.ref = "javax-inject" }
@@ -186,7 +186,6 @@ firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 firebase-messaging-lifecycle-ktx = { module = "com.github.skydoves:firebase-messaging-lifecycle-ktx", version.ref = "firebaseMessagingLifecycleKtx" }
 firebase-config = { group = "com.google.firebase", name = "firebase-config" }
-code-gson = { module = "com.google.code.gson:gson", version.ref = "code-gson" }
 
 ktlint = { module = "org.jlleitschuh.gradle:ktlint-gradle", version.ref = "ktlint" }
 

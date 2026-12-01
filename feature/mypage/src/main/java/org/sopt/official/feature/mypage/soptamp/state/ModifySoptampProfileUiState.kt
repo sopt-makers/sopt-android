@@ -1,6 +1,6 @@
 /*
  * MIT License
- * Copyright 2024-2025 SOPT - Shout Our Passion Together
+ * Copyright 2024-2026 SOPT - Shout Our Passion Together
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -24,15 +24,15 @@
  */
 package org.sopt.official.feature.mypage.soptamp.state
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Stable
 
 @Stable
 data class ModifySoptampProfileUiState(
-    val current: String,
+    val current: TextFieldState,
     val previous: String,
-    val onChangeCurrent: (String) -> Unit,
     val onUpdate: () -> Unit,
 ) {
     val isConfirmed: Boolean
-        get() = current != previous
+        get() = current.text.toString() != previous
 }

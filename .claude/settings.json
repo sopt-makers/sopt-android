@@ -1,0 +1,21 @@
+{
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "permissions": {
+    "deny": [
+      "Read(**/local.properties)",
+      "Read(**/keystore/**)",
+      "Read(**/google-services.json)",
+      "Read(**/build/**)",
+      "Read(.gradle/**)"
+    ],
+    "ask": [
+      "Edit(gradle/libs.versions.toml)",
+      "Edit(build-logic/**)",
+      "Edit(buildSrc/**)",
+      "Edit(.github/workflows/**)"
+    ]
+  }
+}

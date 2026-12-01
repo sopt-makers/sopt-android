@@ -41,19 +41,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -65,17 +64,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -88,7 +84,6 @@ import org.sopt.official.analytics.trackViewType
 import org.sopt.official.common.navigator.DeepLinkType
 import org.sopt.official.common.navigator.NavigatorProvider
 import org.sopt.official.common.view.toast
-import org.sopt.official.designsystem.SoptTheme
 import org.sopt.official.feature.appjamtamp.navigation.appjamtampNavGraph
 import org.sopt.official.feature.home.navigation.HomeNavigation.HomeAppServicesNavigation
 import org.sopt.official.feature.home.navigation.HomeNavigation.HomeDashboardNavigation
@@ -104,11 +99,17 @@ import org.sopt.official.feature.poke.navigation.navigateToPokeFriendList
 import org.sopt.official.feature.poke.navigation.navigateToPokeNotification
 import org.sopt.official.feature.poke.navigation.navigateToPokeOnboarding
 import org.sopt.official.feature.poke.navigation.pokeNavGraph
+import org.sopt.official.feature.poke.v2.navigation.navigateToPoke
+import org.sopt.official.feature.poke.v2.navigation.pokeGraph
 import org.sopt.official.feature.sopletter.navigation.navigateToSopletter
 import org.sopt.official.feature.sopletter.navigation.sopletterGraph
 import org.sopt.official.feature.soptlog.navigation.SoptLog
 import org.sopt.official.feature.soptlog.navigation.SoptLogNavigation
 import org.sopt.official.feature.soptlog.navigation.soptLogNavGraph
+import org.sopt.official.mds.MdsIcons
+import org.sopt.official.mds.components.dialog.MdsDialog
+import org.sopt.official.mds.components.dialog.MdsDialogType
+import org.sopt.official.mds.theme.SoptTheme
 import org.sopt.official.model.UserStatus
 import org.sopt.official.model.toViewType
 import org.sopt.official.stamp.feature.navigation.soptampNavGraph
@@ -128,10 +129,29 @@ fun MainScreen(
     val context = LocalContext.current
     val activity = LocalActivity.current
     val tracker = LocalTracker.current
+
+    fun getWebViewIntent(url: String) = Intent(context, WebViewActivity::class.java).apply {
+        putExtra(INTENT_URL, url)
+    }
+
     var isOpenDialog by remember { mutableStateOf(false) }
     var isFloatingMenuOpen by remember { mutableStateOf(false) }
     val visibleTabs by viewModel.mainTabs.collectAsStateWithLifecycle()
     val badgeList by viewModel.badgeMap.collectAsStateWithLifecycle()
+
+    // 어떤 탭으로 전환되든(바텀바 탭, 딥링크 진입 등) 그 시점에 탭 뱃지를 최신으로
+    // 단, 최초 진입은 viewModel.init의 fetchTabAppServices()가 이미 처리하므로
+    // 여기서 또 강제 refresh를 쏘면 콜드 스타트 때 같은 응답을 두 번 요청하게 되므로 수정
+    var isFirstTab by remember { mutableStateOf(true) }
+    val currentTab = navigator.currentTab
+    LaunchedEffect(currentTab) {
+        if (currentTab == null) return@LaunchedEffect
+        if (isFirstTab) {
+            isFirstTab = false
+            return@LaunchedEffect
+        }
+        viewModel.refreshTabAppServices()
+    }
 
     var backPressedTime = 0L
 
@@ -171,6 +191,12 @@ fun MainScreen(
         intent?.getBooleanExtra("isSoptLogDeepLink", false) == true
     }
 
+    // sopletter 검사 로직
+    val shouldNavigateToSopletter = remember(intentState) {
+        val intent = intentState
+        intent?.getBooleanExtra("isSopletterDeepLink", false) == true
+    }
+
     // poke 검사 로직
     val shouldNavigateToPoke = remember(intentState) {
         val intent = intentState
@@ -194,7 +220,8 @@ fun MainScreen(
         shouldNavigateToPokeNotification,
         shouldNavigatePokeFriendList,
         shouldNavigateToMyPage,
-        shouldNavigateToSoptLog
+        shouldNavigateToSoptLog,
+        shouldNavigateToSopletter
     ) {
         if (shouldNavigateToSoptamp()) {
             navigator.navigateAndClear(MainTab.Soptamp, userStatus)
@@ -215,6 +242,22 @@ fun MainScreen(
             navigator.navigate(MainTab.MyPage, userStatus)
             navigator.navController.navigate(SoptLog)
             activity?.intent?.putExtra("isSoptLogDeepLink", false)
+        }
+
+        if (shouldNavigateToSopletter) {
+            val sopletterIntent = activity?.intent
+            val topicId = sopletterIntent
+                ?.getLongExtra("sopletterTopicId", -1L)
+                ?.takeIf { it > 0L }
+            val messageId = sopletterIntent
+                ?.getLongExtra("sopletterMessageId", -1L)
+                ?.takeIf { it > 0L }
+
+            navigator.navController.navigateToSopletter(
+                topicId = topicId,
+                messageId = messageId,
+            )
+            sopletterIntent?.putExtra("isSopletterDeepLink", false)
         }
 
         if (shouldNavigateToPoke) {
@@ -246,214 +289,232 @@ fun MainScreen(
     Scaffold(
         modifier = Modifier
             .navigationBarsPadding(),
+        containerColor = SoptTheme.colors.bg.layer.basement,
+        bottomBar = {
+            SoptBottomBar(
+                visible = navigator.shouldShowBottomBar(),
+                tabs = visibleTabs.toImmutableList(),
+                showBadgeContent = badgeList,
+                currentTab = navigator.currentTab,
+                onTabSelected = { selectedTab ->
+                    selectedTab.loggingName?.let { loggingName ->
+                        tracker.trackViewType(
+                            type = MainTab.CLICK_EVENT_TYPE,
+                            name = loggingName,
+                            viewType = userStatus.toViewType(),
+                        )
+                    }
+
+                    if (navigator.isSameTab(selectedTab)) {
+                        navigator.navigateAndClear(selectedTab, userStatus) {
+                            isOpenDialog = true
+                        }
+                    } else {
+                        navigator.navigate(selectedTab, userStatus) {
+                            isOpenDialog = true
+                        }
+                    }
+                },
+                isMenuOpen = isFloatingMenuOpen,
+                onMenuToggle = {
+                    tracker.trackViewType(
+                        type = MainTab.CLICK_EVENT_TYPE,
+                        name = MainTab.PLUS_BUTTON_LOGGING_NAME,
+                        viewType = userStatus.toViewType(),
+                    )
+                    isFloatingMenuOpen = !isFloatingMenuOpen
+                }
+            )
+        },
         content = { innerPadding ->
-            Column(
+            // 탭바 높이(bottom)는 여기서 패딩 + 소비해서 하위 화면의 imePadding이 중복 계산하지 않게 하고,
+            // 나머지(status bar 등)는 기존처럼 각 화면에 넘긴다
+            val bottomBarPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding())
+            val contentPadding = PaddingValues(top = innerPadding.calculateTopPadding())
+
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(color = SoptTheme.colors.background),
+                    .padding(bottomBarPadding)
+                    .consumeWindowInsets(bottomBarPadding)
             ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
+                NavHost(
+                    modifier = Modifier.fillMaxSize(),
+                    navController = navigator.navController,
+                    startDestination = navigator.startDestination
                 ) {
-                    NavHost(
-                        modifier = Modifier.fillMaxSize(),
-                        navController = navigator.navController,
-                        startDestination = navigator.startDestination
-                    ) {
-                        homeNavGraph(
-                            userStatus = userStatus,
-                            paddingValues = innerPadding,
-                            onUpdateBottomBadge = viewModel::updateBadge,
-                            homeNavigation = object : HomeShortcutNavigation, HomeDashboardNavigation, HomeAppServicesNavigation {
-                                private fun getIntent(url: String) = Intent(context, WebViewActivity::class.java).apply {
-                                    putExtra(INTENT_URL, url)
-                                }
+                    homeNavGraph(
+                        userStatus = userStatus,
+                        paddingValues = contentPadding,
+                        homeNavigation = object : HomeShortcutNavigation, HomeDashboardNavigation, HomeAppServicesNavigation {
+                            override fun navigateToPlaygroundHome() = context.startActivity(getWebViewIntent(PlaygroundWebLink.OFFICIAL_HOMEPAGE))
+                            override fun navigateToPlaygroundCommunity() = context.startActivity(getWebViewIntent(PlaygroundWebLink.COMMUNITY))
+                            override fun navigateToPlaygroundGroup() = context.startActivity(getWebViewIntent(PlaygroundWebLink.GROUP_STUDY))
+                            override fun navigateToPlaygroundMember() = context.startActivity(getWebViewIntent(PlaygroundWebLink.MEMBER))
+                            override fun navigateToPlaygroundProject() = context.startActivity(getWebViewIntent(PlaygroundWebLink.PROJECT))
+                            override fun navigateToPlaygroundCoffeeChat() = context.startActivity(getWebViewIntent(PlaygroundWebLink.COFFEE_CHAT))
+                            override fun navigateToSoptHomepage() = context.startActivity(getWebViewIntent(SoptWebLink.OFFICIAL_HOMEPAGE))
+                            override fun navigateToSoptReview() = context.startActivity(getWebViewIntent(SoptWebLink.REVIEW))
+                            override fun navigateToSoptProject() = context.startActivity(getWebViewIntent(SoptWebLink.PROJECT))
+                            override fun navigateToSoptInstagram() = context.startActivity(getWebViewIntent(SoptWebLink.INSTAGRAM))
 
-                                override fun navigateToPlaygroundHome() = context.startActivity(getIntent(PlaygroundWebLink.OFFICIAL_HOMEPAGE))
-                                override fun navigateToPlaygroundCommunity() = context.startActivity(getIntent(PlaygroundWebLink.COMMUNITY))
-                                override fun navigateToPlaygroundGroup() = context.startActivity(getIntent(PlaygroundWebLink.GROUP_STUDY))
-                                override fun navigateToPlaygroundMember() = context.startActivity(getIntent(PlaygroundWebLink.MEMBER))
-                                override fun navigateToPlaygroundProject() = context.startActivity(getIntent(PlaygroundWebLink.PROJECT))
-                                override fun navigateToPlaygroundCoffeeChat() = context.startActivity(getIntent(PlaygroundWebLink.COFFEE_CHAT))
-                                override fun navigateToSoptHomepage() = context.startActivity(getIntent(SoptWebLink.OFFICIAL_HOMEPAGE))
-                                override fun navigateToSoptReview() = context.startActivity(getIntent(SoptWebLink.REVIEW))
-                                override fun navigateToSoptProject() = context.startActivity(getIntent(SoptWebLink.PROJECT))
-                                override fun navigateToSoptInstagram() = context.startActivity(getIntent(SoptWebLink.INSTAGRAM))
+                            override fun navigateToNotification() =
+                                context.startActivity(applicationNavigator.getNotificationActivityIntent(userStatus))
 
-                                override fun navigateToNotification() =
-                                    context.startActivity(applicationNavigator.getNotificationActivityIntent(userStatus))
+                            override fun navigateToSchedule() = context.startActivity(applicationNavigator.getScheduleActivityIntent())
 
-                                override fun navigateToSchedule() = context.startActivity(applicationNavigator.getScheduleActivityIntent())
-                                override fun navigateToEditProfile() {
-                                    val intent = Intent(context, WebViewActivity::class.java).apply {
-                                        putExtra(INTENT_URL, PlaygroundWebLink.EDIT_PROFILE)
-                                    }
-                                    context.startActivity(intent)
-                                }
+                            // TODO(poke-v2): 정식 연결점이 아닌 개발자 전용 테스트 진입점이다.
+                            //  정식 연결점이 정해지면 MainTab/Route 기반 네비게이션으로 교체해야 한다.
+                            override fun navigateToPokeV2Test() {
+                                if (!BuildConfig.DEBUG) return
+                                navigator.navController.navigateToPoke()
+                            }
 
-                                override fun navigateToAttendance() = context.startActivity(applicationNavigator.getAttendanceActivityIntent())
-                                override fun navigateToDeepLink(url: String) {
-                                    if (userStatus == UserStatus.UNAUTHENTICATED) {
-                                        isOpenDialog = true
-                                        return
-                                    }
-
-                                    val deepLinkType = DeepLinkType.of(url)
-
-                                    when (deepLinkType) {
-                                        DeepLinkType.SOPTAMP -> {
-                                            navigator.navigate(MainTab.Soptamp, userStatus)
-                                        }
-
-                                        DeepLinkType.APPJAMTAMP -> {
-                                            navigator.navigate(MainTab.Appjamtamp, userStatus)
-                                        }
-
-                                        else -> {
-                                            context.startActivity(deepLinkType.getIntent(context, userStatus, url))
-                                        }
-                                    }
-                                }
-
-                                override fun navigateToWebUrl(url: String) {
-                                    context.startActivity(getIntent(url))
-                                }
-
-                                override fun navigateToPoke(url: String, isNewPoke: Boolean, currentDestination: Int) =
-                                    when (isNewPoke) {
-                                        true -> navigator.navController.navigateToPokeOnboarding(
-                                            generation = currentDestination,
-                                            userStatus = userStatus.name
-                                        )
-
-                                        false -> navigator.navigate(MainTab.Poke, userStatus)
-                                    }
-
-                                override fun navigateToPlaygroundMemberProfile(userId: Int) {
-                                    context.startActivity(
-                                        getIntent("${PlaygroundWebLink.MEMBER}/$userId")
-                                    )
-                                }
-                            },
-                            navigateToSopletter = navigator.navController::navigateToSopletter
-                        )
-
-                        soptampNavGraph(
-                            navController = navigator.navController,
-                            tracker = tracker,
-                            userStatus = userStatus,
-                            currentIntent = intentState
-                        )
-
-                        appjamtampNavGraph(
-                            paddingValues = innerPadding,
-                            navController = navigator.navController
-                        )
-
-                        pokeNavGraph(
-                            navController = navigator.navController,
-                            paddingValues = innerPadding,
-                            userStatus = userStatus
-                        )
-
-                        myPageNavGraph(
-                            userStatus = userStatus,
-                            navigateToSoptLog = {
-                                navigator.navController.navigate(SoptLog)
-                            },
-                            navigateToAuthActivity = {
-                                context.startActivity(applicationNavigator.getAuthActivityIntent())
-                            },
-                            navigateToPlayGroundProfile = {
+                            override fun navigateToEditProfile() {
                                 val intent = Intent(context, WebViewActivity::class.java).apply {
                                     putExtra(INTENT_URL, PlaygroundWebLink.EDIT_PROFILE)
                                 }
                                 context.startActivity(intent)
                             }
-                        ) {
-                            soptLogNavGraph(
-                                userStatus = userStatus,
-                                soptLogNavigation = object : SoptLogNavigation {
-                                    override fun navigateToDeepLink(url: String) {
-                                        if (userStatus == UserStatus.UNAUTHENTICATED) isOpenDialog = true
-                                        else if (url == DeepLinkType.SOPTAMP.link) {
-                                            navigator.navigate(MainTab.Soptamp, userStatus)
-                                        } else {
-                                            context.startActivity(DeepLinkType.of(url).getIntent(context, userStatus, url))
-                                        }
+
+                            override fun navigateToAttendance() = context.startActivity(applicationNavigator.getAttendanceActivityIntent())
+                            override fun navigateToDeepLink(url: String) {
+                                if (userStatus == UserStatus.UNAUTHENTICATED) {
+                                    isOpenDialog = true
+                                    return
+                                }
+
+                                val deepLinkType = DeepLinkType.of(url)
+
+                                when (deepLinkType) {
+                                    DeepLinkType.SOPTAMP -> {
+                                        navigator.navigate(MainTab.Soptamp, userStatus)
                                     }
 
-                                    override fun navigateToPoke(url: String, isNewPoke: Boolean, currentDestination: Int, friendType: String?) {
-                                        when {
-                                            url.contains("home/poke/friend-list-summary") -> {
-                                                navigator.navController.navigateToPokeFriendList(friendType, null)
-                                            }
-
-                                            isNewPoke -> {
-                                                navigator.navController.navigateToPokeOnboarding(currentDestination, userStatus.name)
-                                            }
-
-                                            else -> {
-                                                navigator.navigate(MainTab.Poke, userStatus)
-                                            }
-                                        }
+                                    DeepLinkType.APPJAMTAMP -> {
+                                        navigator.navigate(MainTab.Appjamtamp, userStatus)
                                     }
-                                },
-                                navigateUp = navigator::navigateUp
-                            )
-                        }
 
-                        sopletterGraph(
-                            userStatus = userStatus,
-                            navigateToHome = {
-                                if (!navigator.navController.popBackStack()) {
-                                    navigator.navigateAndClear(MainTab.Home, userStatus)
+                                    else -> {
+                                        context.startActivity(deepLinkType.getIntent(context, userStatus, url))
+                                    }
                                 }
                             }
+
+                            override fun navigateToWebUrl(url: String) {
+                                context.startActivity(getWebViewIntent(url))
+                            }
+
+                            override fun navigateToPoke(url: String, isNewPoke: Boolean, currentDestination: Int) =
+                                when (isNewPoke) {
+                                    true -> navigator.navController.navigateToPokeOnboarding(
+                                        generation = currentDestination,
+                                        userStatus = userStatus.name
+                                    )
+
+                                    false -> navigator.navigate(MainTab.Poke, userStatus)
+                                }
+
+                            override fun navigateToPlaygroundMemberProfile(userId: Int) {
+                                context.startActivity(
+                                    getWebViewIntent("${PlaygroundWebLink.MEMBER}/$userId")
+                                )
+                            }
+                        },
+                        navigateToSopletter = { navigator.navController.navigateToSopletter() }
+                    )
+
+                    soptampNavGraph(
+                        navController = navigator.navController,
+                        tracker = tracker,
+                        userStatus = userStatus,
+                        currentIntent = intentState
+                    )
+
+                    appjamtampNavGraph(
+                        paddingValues = contentPadding,
+                        navController = navigator.navController
+                    )
+
+                    pokeNavGraph(
+                        navController = navigator.navController,
+                        paddingValues = contentPadding,
+                        userStatus = userStatus
+                    )
+
+                    // TODO(poke-v2): 정식 연결점이 아닌, 개발자 전용 테스트 진입점(홈 로고 롱클릭)을 위해
+                    //  v2 그래프만 임시로 같이 등록해둔다. 테스트가 끝나면 이 그래프를 MainTab/Route 기반의
+                    //  정식 연결점으로 교체해야 한다.
+                    pokeGraph(
+                        navController = navigator.navController,
+                        userStatus = userStatus,
+                        navigateUp = navigator::navigateUp,
+                        navigateToProfile = { userId ->
+                            context.startActivity(getWebViewIntent("${PlaygroundWebLink.MEMBER}/$userId"))
+                        }
+                    )
+
+                    myPageNavGraph(
+                        userStatus = userStatus,
+                        navigateToSoptLog = {
+                            navigator.navController.navigate(SoptLog)
+                        },
+                        navigateToAuthActivity = {
+                            context.startActivity(applicationNavigator.getAuthActivityIntent())
+                        },
+                        navigateToPlayGroundProfile = {
+                            val intent = Intent(context, WebViewActivity::class.java).apply {
+                                putExtra(INTENT_URL, PlaygroundWebLink.EDIT_PROFILE)
+                            }
+                            context.startActivity(intent)
+                        }
+                    ) {
+                        soptLogNavGraph(
+                            userStatus = userStatus,
+                            soptLogNavigation = object : SoptLogNavigation {
+                                override fun navigateToDeepLink(url: String) {
+                                    if (userStatus == UserStatus.UNAUTHENTICATED) isOpenDialog = true
+                                    else if (url == DeepLinkType.SOPTAMP.link) {
+                                        navigator.navigate(MainTab.Soptamp, userStatus)
+                                    } else {
+                                        context.startActivity(DeepLinkType.of(url).getIntent(context, userStatus, url))
+                                    }
+                                }
+
+                                override fun navigateToPoke(url: String, isNewPoke: Boolean, currentDestination: Int, friendType: String?) {
+                                    when {
+                                        url.contains("home/poke/friend-list-summary") -> {
+                                            navigator.navController.navigateToPokeFriendList(friendType, null)
+                                        }
+
+                                        isNewPoke -> {
+                                            navigator.navController.navigateToPokeOnboarding(currentDestination, userStatus.name)
+                                        }
+
+                                        else -> {
+                                            navigator.navigate(MainTab.Poke, userStatus)
+                                        }
+                                    }
+                                }
+                            },
+                            navigateUp = navigator::navigateUp
                         )
                     }
 
-                    MainFloatingMenuOverlay(
-                        isOpen = isFloatingMenuOpen,
-                        onClose = { isFloatingMenuOpen = false },
-                        paddingValues = innerPadding
+                    sopletterGraph(
+                        userStatus = userStatus,
+                        navigateToHome = {
+                            if (!navigator.navController.popBackStack()) {
+                                navigator.navigateAndClear(MainTab.Home, userStatus)
+                            }
+                        }
                     )
                 }
 
-                SoptBottomBar(
-                    visible = navigator.shouldShowBottomBar(),
-                    tabs = visibleTabs.toImmutableList(),
-                    showBadgeContent = badgeList,
-                    currentTab = navigator.currentTab,
-                    onTabSelected = { selectedTab ->
-                        selectedTab.loggingName?.let { loggingName ->
-                            tracker.trackViewType(
-                                type = MainTab.CLICK_EVENT_TYPE,
-                                name = loggingName,
-                                viewType = userStatus.toViewType(),
-                            )
-                        }
-
-                        if (navigator.isSameTab(selectedTab)) {
-                            navigator.navigateAndClear(selectedTab, userStatus) {
-                                isOpenDialog = true
-                            }
-                        } else {
-                            navigator.navigate(selectedTab, userStatus) {
-                                isOpenDialog = true
-                            }
-                        }
-                    },
-                    isMenuOpen = isFloatingMenuOpen,
-                    onMenuToggle = {
-                        tracker.trackViewType(
-                            type = MainTab.CLICK_EVENT_TYPE,
-                            name = MainTab.PLUS_BUTTON_LOGGING_NAME,
-                            viewType = userStatus.toViewType(),
-                        )
-                        isFloatingMenuOpen = !isFloatingMenuOpen
-                    }
+                MainFloatingMenuOverlay(
+                    isOpen = isFloatingMenuOpen,
+                    onClose = { isFloatingMenuOpen = false },
+                    paddingValues = contentPadding
                 )
             }
         }
@@ -473,94 +534,24 @@ fun MainScreen(
 }
 
 @Composable
-fun UnauthenticatedDialog(
+private fun UnauthenticatedDialog(
     onDismissRequest: () -> Unit,
     onLogin: () -> Unit,
 ) {
-    Dialog(
-        onDismissRequest = onDismissRequest
-    ) {
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = SoptTheme.colors.onSurface800
-            ),
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.End
-            ) {
-                Text(
-                    text = "로그인이 필요해요",
-                    style = SoptTheme.typography.title18SB,
-                    color = SoptTheme.colors.onSurface10,
-                    textAlign = TextAlign.Start,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "솝트로그는 로그인을 해야만 사용할 수 있어요.\n" + "솝트 회원이라면 로그인해주세요.",
-                    style = SoptTheme.typography.body14R,
-                    color = SoptTheme.colors.onSurface100,
-                    textAlign = TextAlign.Start,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row {
-                    SoptButton(
-                        title = "닫기",
-                        onClick = onDismissRequest,
-                        containerColor = SoptTheme.colors.onSurface600,
-                        textColor = SoptTheme.colors.primary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    SoptButton(
-                        title = "로그인",
-                        onClick = onLogin,
-                        containerColor = SoptTheme.colors.primary,
-                        textColor = SoptTheme.colors.onPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
+    MdsDialog(
+        title = "로그인이 필요해요",
+        onDismiss = onDismissRequest,
+        positiveButtonText = "로그인",
+        description = "해당 기능은 로그인 후 이용할 수 있어요.\n로그인하고 SOPT 앱의 다양한 기능을 이용해 보세요!",
+        type = MdsDialogType.DEFAULT,
+        negativeButtonText = "닫기",
+        onNegativeButtonClick = onDismissRequest,
+        onPositiveButtonClick = onLogin
+    )
 }
 
 @Composable
-fun SoptButton(
-    title: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    containerColor: Color = SoptTheme.colors.onSurface800,
-    textColor: Color = SoptTheme.colors.primary,
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(containerColor)
-            .padding(horizontal = 20.dp, vertical = 12.dp)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = title,
-            style = SoptTheme.typography.label16SB,
-            color = textColor,
-        )
-    }
-}
-
-@Composable
-fun SoptBottomBar(
+private fun SoptBottomBar(
     visible: Boolean,
     tabs: ImmutableList<MainTab>,
     showBadgeContent: Map<MainTab, String?>,
@@ -582,12 +573,13 @@ fun SoptBottomBar(
         Row(
             modifier = modifier
                 .fillMaxWidth()
-                .background(color = SoptTheme.colors.onSurface800),
+                .background(color = SoptTheme.colors.bg.neutral.ghost),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabs.forEach { tab ->
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                     modifier = Modifier
                         .padding(top = 10.dp, bottom = 18.dp, start = 8.dp)
                         .weight(1f)
@@ -610,35 +602,35 @@ fun SoptBottomBar(
                             imageVector = ImageVector.vectorResource(tab.icon),
                             contentDescription = tab.contentDescription,
                             tint = if (tab == currentTab) {
-                                SoptTheme.colors.primary
+                                SoptTheme.colors.fg.neutral.bold
                             } else {
-                                SoptTheme.colors.onSurface500
+                                SoptTheme.colors.fg.neutral.ghost
                             },
-                            modifier = Modifier
-                                .size(24.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
+
                     Text(
                         text = tab.contentDescription,
-                        style = SoptTheme.typography.body10M,
+                        style = SoptTheme.typography.body3.copy(fontSize = 10.sp),
                         color = if (tab == currentTab) {
-                            SoptTheme.colors.primary
+                            SoptTheme.colors.fg.neutral.bold
                         } else {
-                            SoptTheme.colors.onSurface500
-                        },
-                        modifier = Modifier
-                            .padding(top = 2.dp)
+                            SoptTheme.colors.fg.neutral.ghost
+                        }
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.then(
-                if (tabs.size > 3) {
-                    Modifier.width(20.dp)
-                } else {
-                    Modifier.width(42.dp)
-                }
-            ))
+            Spacer(
+                modifier = Modifier.then(
+                    if (tabs.size > 3) {
+                        Modifier.width(20.dp)
+                    } else {
+                        Modifier.width(42.dp)
+                    }
+                )
+            )
 
             Box(
                 modifier = Modifier
@@ -649,16 +641,18 @@ fun SoptBottomBar(
                     modifier = Modifier
                         .size(48.dp)
                         .background(
-                            color = SoptTheme.colors.primary,
+                            color = SoptTheme.colors.bg.neutral.inverse,
                             shape = RoundedCornerShape(18.dp)
                         )
                         .clickable(onClick = onMenuToggle),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_close_28),
+                        imageVector = ImageVector.vectorResource(MdsIcons.xCloseOutlined),
                         contentDescription = null,
-                        modifier = Modifier.rotate(rotation)
+                        modifier = Modifier
+                            .size(28.dp)
+                            .rotate(rotation)
                     )
                 }
             }
@@ -667,7 +661,7 @@ fun SoptBottomBar(
 }
 
 @Composable
-fun SlideUpDownWithFadeAnimatedVisibility(
+private fun SlideUpDownWithFadeAnimatedVisibility(
     visible: Boolean,
     content: @Composable AnimatedVisibilityScope.() -> Unit,
 ) {
