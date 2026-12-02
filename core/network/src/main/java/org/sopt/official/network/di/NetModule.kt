@@ -30,7 +30,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import org.sopt.official.common.BuildConfig
@@ -40,9 +39,9 @@ import org.sopt.official.common.di.AuthRetrofit
 import org.sopt.official.common.di.Logging
 import org.sopt.official.common.di.OperationRetrofit
 import org.sopt.official.network.authenticator.CentralizeAuthenticator
+import org.sopt.official.network.converter.BaseResponseConverterFactory
 import retrofit2.Converter.Factory
 import retrofit2.Retrofit
-import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import javax.inject.Singleton
 
 @InstallIn(SingletonComponent::class)
@@ -85,7 +84,7 @@ object NetModule {
 
     @Provides
     @Singleton
-    fun provideKotlinSerializationConverter(json: Json): Factory = json.asConverterFactory("application/json".toMediaType())
+    fun provideKotlinSerializationConverter(json: Json): Factory = BaseResponseConverterFactory(json)
 
     @AppRetrofit
     @Provides
