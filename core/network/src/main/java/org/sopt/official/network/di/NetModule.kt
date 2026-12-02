@@ -36,7 +36,9 @@ import okhttp3.logging.HttpLoggingInterceptor
 import org.sopt.official.common.BuildConfig
 import org.sopt.official.common.di.AppRetrofit
 import org.sopt.official.common.di.Auth
+import org.sopt.official.common.di.AuthRetrofit
 import org.sopt.official.common.di.Logging
+import org.sopt.official.common.di.OperationRetrofit
 import org.sopt.official.network.authenticator.CentralizeAuthenticator
 import retrofit2.Converter.Factory
 import retrofit2.Retrofit
@@ -46,6 +48,14 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 @Module
 object NetModule {
+    // TODO: Remote Config 값으로 교체
+    private const val USE_INTEGRATED_SERVER = false
+
+    private fun activeServerUrl(legacyDevUrl: String, legacyProdUrl: String): String = when {
+        USE_INTEGRATED_SERVER -> if (BuildConfig.DEBUG) BuildConfig.DEV_BASE_URL else BuildConfig.PROD_BASE_URL
+        BuildConfig.DEBUG -> legacyDevUrl
+        else -> legacyProdUrl
+    }
 
     @Logging
     @Provides
@@ -83,7 +93,7 @@ object NetModule {
     fun provideAppRetrofit(@Auth client: OkHttpClient, converter: Factory): Retrofit = Retrofit.Builder()
         .client(client)
         .addConverterFactory(converter)
-        .baseUrl(if (BuildConfig.DEBUG) BuildConfig.DEV_BASE_URL else BuildConfig.PROD_BASE_URL)
+        .baseUrl(activeServerUrl(BuildConfig.SOPT_DEV_BASE_URL, BuildConfig.SOPT_BASE_URL))
         .build()
 
     @AppRetrofit(false)
@@ -92,6 +102,24 @@ object NetModule {
     fun provideNoneAuthAppRetrofit(client: OkHttpClient, converter: Factory): Retrofit = Retrofit.Builder()
         .client(client)
         .addConverterFactory(converter)
-        .baseUrl(if (BuildConfig.DEBUG) BuildConfig.DEV_BASE_URL else BuildConfig.PROD_BASE_URL)
+        .baseUrl(activeServerUrl(BuildConfig.SOPT_DEV_BASE_URL, BuildConfig.SOPT_BASE_URL))
+        .build()
+
+    @OperationRetrofit
+    @Provides
+    @Singleton
+    fun provideOperationRetrofit(@Auth client: OkHttpClient, converter: Factory): Retrofit = Retrofit.Builder()
+        .client(client)
+        .addConverterFactory(converter)
+        .baseUrl(activeServerUrl(BuildConfig.SOPT_DEV_OPERATION_BASE_URL, BuildConfig.SOPT_OPERATION_BASE_URL))
+        .build()
+
+    @AuthRetrofit
+    @Provides
+    @Singleton
+    fun provideAuthRetrofit(client: OkHttpClient, converter: Factory): Retrofit = Retrofit.Builder()
+        .client(client)
+        .addConverterFactory(converter)
+        .baseUrl(activeServerUrl(BuildConfig.DEV_AUTH_API, BuildConfig.PROD_AUTH_API))
         .build()
 }

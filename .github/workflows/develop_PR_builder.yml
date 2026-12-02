@@ -2,7 +2,7 @@ name: Makers PR Builder
 
 on:
     pull_request:
-        branches: [ develop, master, migration/server-unification ]
+        branches: [ develop, master ]
 
 defaults:
     run:

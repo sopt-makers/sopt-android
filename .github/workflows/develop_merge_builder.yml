@@ -2,7 +2,7 @@ name: Makers Builder
 
 on:
     push:
-        branches: [ develop, master, migration/server-unification ]
+        branches: [ develop, master ]
 
 defaults:
     run:
