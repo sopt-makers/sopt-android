@@ -24,21 +24,37 @@
  */
 package org.sopt.official.feature.appjamtamp.missiondetail.component
 
+import androidx.annotation.RawRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.airbnb.lottie.LottieComposition
 import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.rememberLottieAnimatable
+import com.airbnb.lottie.compose.rememberLottieComposition
 
 @Composable
 internal fun PostSubmissionBadge(
-    composition: LottieComposition?,
-    progress: Float,
+    @RawRes lottieRes: Int,
+    onAnimationEnd: suspend () -> Unit,
 ) {
+    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(lottieRes))
+    val animatable = rememberLottieAnimatable()
+    val currentOnAnimationEnd by rememberUpdatedState(onAnimationEnd)
+
+    LaunchedEffect(composition) {
+        val loadedComposition = composition ?: return@LaunchedEffect
+        animatable.animate(loadedComposition)
+        currentOnAnimationEnd()
+    }
+
     Box(
         modifier = Modifier
                 .fillMaxSize()
@@ -47,7 +63,7 @@ internal fun PostSubmissionBadge(
     ) {
         LottieAnimation(
             composition = composition,
-            progress = { progress },
+            progress = { animatable.progress },
         )
     }
 }
