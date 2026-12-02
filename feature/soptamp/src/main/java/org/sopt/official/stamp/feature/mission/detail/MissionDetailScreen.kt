@@ -64,6 +64,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavController
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import org.sopt.official.analytics.compose.LocalTracker
@@ -99,7 +102,6 @@ import org.sopt.official.stamp.feature.mission.model.MissionNavArgs
 import org.sopt.official.stamp.feature.navigation.navigateToUserMissionList
 import org.sopt.official.stamp.feature.navigation.setMissionDetailResult
 import org.sopt.official.stamp.util.DefaultPreview
-import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 internal fun MissionDetailScreen(
@@ -137,6 +139,13 @@ internal fun MissionDetailScreen(
     var selectedZoomInImage by remember { mutableStateOf<String?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    val lottieComposition by rememberLottieComposition(
+        spec = LottieCompositionSpec.RawRes(lottieResId),
+    )
+    val progress by animateLottieCompositionAsState(
+        composition = lottieComposition,
+        isPlaying = uiState.isSuccess,
+    )
     val scrollState = rememberScrollState()
 
     val tracker = LocalTracker.current
@@ -156,6 +165,12 @@ internal fun MissionDetailScreen(
 
     LaunchedEffect(id, isCompleted, isMe, nickname) {
         viewModel.initMissionState(id, isCompleted, isMe, nickname)
+    }
+    LaunchedEffect(uiState.isSuccess, progress) {
+        if (progress >= 0.99f && uiState.isSuccess) {
+            delay(500L)
+            finishWithResult()
+        }
     }
     LaunchedEffect(uiState.isDeleteSuccess) {
         if (uiState.isDeleteSuccess) finishWithResult()
@@ -343,11 +358,8 @@ internal fun MissionDetailScreen(
     }
     if (uiState.isSuccess) {
         PostSubmissionBadge(
-            lottieRes = lottieResId,
-            onAnimationEnd = {
-                delay(500L.milliseconds)
-                finishWithResult()
-            },
+            composition = lottieComposition,
+            progress = progress,
         )
     }
     if (uiState.isDeleteDialogVisible) {
