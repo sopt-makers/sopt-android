@@ -62,6 +62,13 @@ class BaseResponseConverterFactoryTest {
     }
 
     @Test
+    fun `message가 없는 공통 형식 응답도 그대로 읽는다`() {
+        val result = convert("wrapped", """{"success":true,"data":{"name":"솝트"}}""")
+
+        assertEquals(BaseResponse(true, "", Sample("솝트")), result)
+    }
+
+    @Test
     fun `기존 형식 응답은 data로 감싸서 읽는다`() {
         val result = convert("wrapped", """{"name":"솝트"}""")
 
@@ -78,6 +85,13 @@ class BaseResponseConverterFactoryTest {
     @Test
     fun `빈 응답은 data가 null인 응답으로 읽는다`() {
         val result = convert("empty", "")
+
+        assertEquals(BaseResponse(true, "", null), result)
+    }
+
+    @Test
+    fun `non-null 타입에 빈 응답이 와도 data를 null로 읽는다`() {
+        val result = convert("wrapped", "")
 
         assertEquals(BaseResponse(true, "", null), result)
     }
