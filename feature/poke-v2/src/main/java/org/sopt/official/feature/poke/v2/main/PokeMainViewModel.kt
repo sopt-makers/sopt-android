@@ -182,7 +182,13 @@ class PokeMainViewModel @Inject constructor(
 
     fun onMessageClick(message: PokeMessageUiState) {
         val target = _uiState.value.target ?: return
-        if (pokeJob?.isActive == true) return
+        if (pokeJob?.isActive == true) {
+            closeBottomSheet()
+            viewModelScope.launch {
+                _sideEffect.emit(PokeMainSideEffect.ShowError("이전 콕을 보내는 중이에요. 잠시 후 다시 시도해 주세요."))
+            }
+            return
+        }
 
         val isAnonymous = _uiState.value.isAnonymous
         // 응답이 느려도 사용자가 다시 누르지 않도록 즉시 닫는다. 결과(성공/실패)는 스낵바와 연출로 알린다.
