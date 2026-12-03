@@ -81,7 +81,7 @@ fun PokeNotificationRoute(
         if (refreshState is LoadState.Error) {
             onShowSnackbar(
                 PokeSnackBarVisuals(
-                    message = refreshState.error.message ?: "문제가 발생했어요",
+                    message = refreshState.error.message?.takeIf { it.isNotBlank() } ?: "문제가 발생했어요",
                     type = PokeSnackBarType.FAILURE
                 )
             )
