@@ -40,9 +40,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.sopt.official.domain.poke.entity.onApiError
-import org.sopt.official.domain.poke.entity.onFailure
-import org.sopt.official.domain.poke.entity.onSuccess
 import org.sopt.official.domain.poke.type.PokeMessageType
 import org.sopt.official.domain.poke.usecase.CheckNewInPokeOnboardingUseCase
 import org.sopt.official.domain.poke.usecase.GetOnboardingPokeUserListUseCase
@@ -129,11 +126,6 @@ class PokeOnboardingViewModel @Inject constructor(
                         )
                     }
                 }
-                .onApiError { _, _ ->
-                    _uiState.update {
-                        it.copy(isLoading = false, isRefreshing = false, isError = true)
-                    }
-                }
                 .onFailure {
                     _uiState.update {
                         it.copy(isLoading = false, isRefreshing = false, isError = true)
@@ -159,9 +151,6 @@ class PokeOnboardingViewModel @Inject constructor(
                             messages = list.messages.map { message -> message.toPokeMessageUiState() }.toPersistentList()
                         )
                     }
-                }
-                .onApiError { _, _ ->
-                    _sideEffect.emit(PokeOnboardingSideEffect.ShowError())
                 }
                 .onFailure { throwable ->
                     _sideEffect.emit(PokeOnboardingSideEffect.ShowError(throwable.message))
@@ -202,10 +191,6 @@ class PokeOnboardingViewModel @Inject constructor(
                             response.toPokeResultUiState(requestedFirstMeet = target.isFirstMeet),
                         ),
                     )
-                }
-                .onApiError { _, _ ->
-                    dismissPokeMessageSheet()
-                    _sideEffect.emit(PokeOnboardingSideEffect.ShowError())
                 }
                 .onFailure { throwable ->
                     dismissPokeMessageSheet()

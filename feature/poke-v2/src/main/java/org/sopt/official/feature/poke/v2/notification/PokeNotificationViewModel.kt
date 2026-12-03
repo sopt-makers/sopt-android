@@ -45,9 +45,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.sopt.official.domain.poke.entity.onApiError
-import org.sopt.official.domain.poke.entity.onFailure
-import org.sopt.official.domain.poke.entity.onSuccess
 import org.sopt.official.domain.poke.type.PokeMessageType
 import org.sopt.official.domain.poke.usecase.GetPokeMessageListUseCase
 import org.sopt.official.domain.poke.usecase.GetPokeNotificationListUseCase
@@ -176,10 +173,6 @@ class PokeNotificationViewModel @Inject constructor(
                                 .toImmutableList()
                         )
                     }
-                }.onApiError { statusCode, message ->
-                    Timber.e("statusCode: $statusCode, message: $message")
-                    _sideEffect.emit(PokeNotificationSideEffect.ShowErrorSnackbar(message))
-                    closeBottomSheet()
                 }.onFailure { throwable ->
                     Timber.e(throwable)
                     _sideEffect.emit(PokeNotificationSideEffect.ShowErrorSnackbar("문제가 발생했어요"))
@@ -195,9 +188,6 @@ class PokeNotificationViewModel @Inject constructor(
                     _pokedUsersId.update { it + userId }
                     closeBottomSheet()
                     handlePokeSuccess(result.toPokeResultUiState(requestedFirstMeet = isFirstMeet))
-                }.onApiError { statusCode, message ->
-                    Timber.e("statusCode: $statusCode, message: $message")
-                    _sideEffect.emit(PokeNotificationSideEffect.ShowErrorSnackbar(message))
                 }.onFailure { throwable ->
                     Timber.e(throwable)
                     _sideEffect.emit(PokeNotificationSideEffect.ShowErrorSnackbar("문제가 발생했어요"))

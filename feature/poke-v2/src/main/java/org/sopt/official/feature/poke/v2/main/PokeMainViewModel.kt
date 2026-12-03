@@ -40,9 +40,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
-import org.sopt.official.domain.poke.entity.onApiError
-import org.sopt.official.domain.poke.entity.onFailure
-import org.sopt.official.domain.poke.entity.onSuccess
 import org.sopt.official.domain.poke.type.PokeMessageType
 import org.sopt.official.domain.poke.usecase.GetOnboardingPokeUserListUseCase
 import org.sopt.official.domain.poke.usecase.GetPokeFriendUseCase
@@ -107,7 +104,6 @@ class PokeMainViewModel @Inject constructor(
     private suspend fun fetchPokeMe() {
         getPokeMeUseCase()
             .onSuccess { user -> _uiState.update { it.copy(pokeMe = user.toPokeMessageRowUiState()) } }
-            .onApiError { _, _ -> _uiState.update { it.copy(pokeMe = null) } }
             .onFailure { _uiState.update { it.copy(pokeMe = null) } }
     }
 
@@ -116,12 +112,7 @@ class PokeMainViewModel @Inject constructor(
             .onSuccess { friends ->
                 _uiState.update { it.copy(friend = friends.firstOrNull()?.toPokeUserUiState()) }
             }
-            // 서버가 명시적으로 에러를 내려준 경우만 실패로 취급한다. (친구가 없는 건 정상 → 카드만 숨김)
-            .onApiError { statusCode, message ->
-                Timber.e("statusCode: $statusCode, message: $message")
-                _uiState.update { it.copy(friend = null) }
-                _sideEffect.emit(PokeMainSideEffect.ShowError(message))
-            }.onFailure { throwable ->
+            .onFailure { throwable ->
                 Timber.e(throwable)
                 _uiState.update { it.copy(friend = null) }
                 _sideEffect.emit(PokeMainSideEffect.ShowError("문제가 발생했어요"))
@@ -132,9 +123,6 @@ class PokeMainViewModel @Inject constructor(
         getOnboardingPokeUserListUseCase(randomType = "ALL", size = 2)
             .onSuccess { list ->
                 _uiState.update { it.copy(recommendations = list.toPokeRecommendationUiStates()) }
-            }.onApiError { statusCode, message ->
-                Timber.e("statusCode: $statusCode, message: $message")
-                _sideEffect.emit(PokeMainSideEffect.ShowError(message))
             }.onFailure { throwable ->
                 Timber.e(throwable)
                 _sideEffect.emit(PokeMainSideEffect.ShowError("문제가 발생했어요"))
@@ -152,10 +140,7 @@ class PokeMainViewModel @Inject constructor(
                     closeBottomSheet()
                     handlePokeSuccess(response.toPokeResultUiState(requestedFirstMeet = isFirstMeet))
                 }
-                .onApiError { statusCode, message ->
-                    Timber.e("statusCode: $statusCode, message: $message")
-                    _sideEffect.emit(PokeMainSideEffect.ShowError(message))
-                }.onFailure { throwable ->
+                .onFailure { throwable ->
                     _sideEffect.emit(PokeMainSideEffect.ShowError("문제가 발생했어요"))
                 }
         }
@@ -248,10 +233,6 @@ class PokeMainViewModel @Inject constructor(
                                 .toImmutableList()
                         )
                     }
-                }.onApiError { statusCode, message ->
-                    Timber.e("statusCode: $statusCode, message: $message")
-                    closeBottomSheet()
-                    _sideEffect.emit(PokeMainSideEffect.ShowError(message))
                 }.onFailure { throwable ->
                     Timber.e(throwable)
                     closeBottomSheet()

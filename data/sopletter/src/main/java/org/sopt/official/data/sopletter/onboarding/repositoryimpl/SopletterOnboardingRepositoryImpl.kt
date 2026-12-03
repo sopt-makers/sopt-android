@@ -38,11 +38,11 @@ internal class SopletterOnboardingRepositoryImpl @Inject constructor(
 ) : SopletterOnboardingRepository {
 
     override suspend fun getOnboarding(): Result<SopletterOnboardingModel> = suspendRunCatching {
-        sopletterOnboardingService.getOnboarding().toDomain().also { saveProfile(it) }
+        sopletterOnboardingService.getOnboarding().data.toDomain().also { saveProfile(it) }
     }
 
     override suspend fun completeOnboarding(): Result<SopletterOnboardingModel> = suspendRunCatching {
-        sopletterOnboardingService.completeOnboarding().toDomain().also { saveProfile(it) }
+        sopletterOnboardingService.completeOnboarding().data.toDomain().also { saveProfile(it) }
     }
 
     override suspend fun getCachedOnboardingStatus(): Boolean? =
