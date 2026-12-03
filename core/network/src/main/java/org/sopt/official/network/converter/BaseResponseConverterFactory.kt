@@ -74,7 +74,7 @@ class BaseResponseConverterFactory(private val json: Json) : Converter.Factory()
     // TODO: 통합 서버 전환 후 삭제
     private fun String.toBaseResponseJson(): JsonElement {
         val element = if (isBlank()) JsonNull else json.parseToJsonElement(this)
-        if (element is JsonObject && "success" in element && "message" in element) return element
+        if (element is JsonObject && "success" in element) return element
         return JsonObject(mapOf("success" to JsonPrimitive(true), "data" to element))
     }
 }
