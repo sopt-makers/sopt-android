@@ -99,11 +99,18 @@ fun NavGraphBuilder.pokeGraph(
             )
         }
 
-        pokeComposable<PokeOnboarding>(navController, navigateUp) { innerPadding, onShowSnackbar, navigateUp ->
+        pokeComposable<PokeOnboarding>(navController, navigateUp) { innerPadding, onShowSnackbar, navigateBack ->
             PokeOnboardingRoute(
-                navigateUp = navigateUp,
+                navigateUp = navigateBack,
                 onShowSnackbar = onShowSnackbar,
                 navigateToProfile = navigateToProfile,
+                // 서로 콕을 찔러 친구가 되면 연출이 끝난 뒤 메인으로 이동한다. 온보딩은 백스택에서 제거한다.
+                navigateToMain = {
+                    navController.navigate(PokeMain) {
+                        popUpTo<PokeOnboarding> { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
                 modifier = Modifier.padding(innerPadding),
             )
         }
@@ -118,9 +125,9 @@ fun NavGraphBuilder.pokeGraph(
             )
         }
 
-        pokeComposable<PokeNotification>(navController, navigateUp) { innerPadding, onShowSnackbar, navigateUp ->
+        pokeComposable<PokeNotification>(navController, navigateUp) { innerPadding, onShowSnackbar, navigateBack ->
             PokeNotificationRoute(
-                navigateUp = navigateUp,
+                navigateUp = navigateBack,
                 navigateToProfile = navigateToProfile,
                 onShowSnackbar = onShowSnackbar,
                 modifier = Modifier.padding(innerPadding),
@@ -129,10 +136,10 @@ fun NavGraphBuilder.pokeGraph(
     }
 
     // PokeGraph 밖의 독립 destination 이라 스낵바 호스트는 이 화면 전용(비공유)이다.
-    pokeComposable<PokeFriend>(navController, navigateUp) { innerPadding, onShowSnackbar, navigateUp ->
+    pokeComposable<PokeFriend>(navController, navigateUp) { innerPadding, onShowSnackbar, navigateBack ->
         PokeFriendRoute(
             userStatus = userStatus,
-            navigateUp = navigateUp,
+            navigateUp = navigateBack,
             navigateToProfile = navigateToProfile,
             onShowSnackbar = onShowSnackbar,
             modifier = Modifier.padding(innerPadding),
@@ -146,7 +153,7 @@ fun NavGraphBuilder.pokeGraph(
  * [PokeGraph] 공유 스낵바 호스트를 연결한 [PokeScaffold] 로 [content] 를 감싸고,
  * 스낵바 표시 람다(`onShowSnackbar`)와 Scaffold 의 `innerPadding` 을 넘긴다.
  *
- * [content] 로 넘기는 `navigateUp` 은 이 destination 이 `RESUMED` 일 때만 [navigateUp] 을 실행한다.
+ * [content] 로 넘기는 `navigateBack` 은 이 destination 이 `RESUMED` 일 때만 [navigateUp] 을 실행한다.
  */
 private inline fun <reified T : Any> NavGraphBuilder.pokeComposable(
     navController: NavController,
@@ -154,7 +161,7 @@ private inline fun <reified T : Any> NavGraphBuilder.pokeComposable(
     crossinline content: @Composable (
         innerPadding: PaddingValues,
         onShowSnackbar: (PokeSnackBarVisuals) -> Unit,
-        navigateUp: () -> Unit,
+        navigateBack: () -> Unit,
     ) -> Unit,
 ) {
     composable<T> { backStackEntry ->
