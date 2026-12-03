@@ -40,6 +40,7 @@ import org.sopt.official.common.di.Logging
 import org.sopt.official.common.di.OperationRetrofit
 import org.sopt.official.network.authenticator.CentralizeAuthenticator
 import org.sopt.official.network.converter.BaseResponseConverterFactory
+import org.sopt.official.network.interceptor.IntegratedServerInterceptor
 import retrofit2.Converter.Factory
 import retrofit2.Retrofit
 import javax.inject.Singleton
@@ -50,11 +51,17 @@ object NetModule {
     // TODO: Remote Config 값으로 교체
     private const val USE_INTEGRATED_SERVER = false
 
-    private fun activeServerUrl(legacyDevUrl: String, legacyProdUrl: String): String = when {
-        USE_INTEGRATED_SERVER -> if (BuildConfig.DEBUG) BuildConfig.DEV_BASE_URL else BuildConfig.PROD_BASE_URL
-        BuildConfig.DEBUG -> legacyDevUrl
-        else -> legacyProdUrl
-    }
+    @Provides
+    @Singleton
+    fun provideIntegratedServerInterceptor(): IntegratedServerInterceptor = IntegratedServerInterceptor(
+        legacyServerUrls = if (BuildConfig.DEBUG) {
+            listOf(BuildConfig.SOPT_DEV_BASE_URL, BuildConfig.SOPT_DEV_OPERATION_BASE_URL, BuildConfig.DEV_AUTH_API)
+        } else {
+            listOf(BuildConfig.SOPT_BASE_URL, BuildConfig.SOPT_OPERATION_BASE_URL, BuildConfig.PROD_AUTH_API)
+        },
+        integratedServerUrl = if (BuildConfig.DEBUG) BuildConfig.DEV_BASE_URL else BuildConfig.PROD_BASE_URL,
+        isIntegratedServerEnabled = { USE_INTEGRATED_SERVER },
+    )
 
     @Logging
     @Provides
@@ -67,10 +74,12 @@ object NetModule {
     @Singleton
     @Auth
     fun provideOkHttpClient(
+        integratedServerInterceptor: IntegratedServerInterceptor,
         @Logging loggingInterceptor: Interceptor,
         @Auth authInterceptor: Interceptor,
         authenticator: CentralizeAuthenticator,
     ): OkHttpClient = OkHttpClient.Builder()
+        .addInterceptor(integratedServerInterceptor)
         .addInterceptor(loggingInterceptor)
         .addInterceptor(authInterceptor)
         .authenticator(authenticator)
@@ -78,7 +87,11 @@ object NetModule {
 
     @Provides
     @Singleton
-    fun provideNonAuthOkHttpClient(@Logging loggingInterceptor: Interceptor): OkHttpClient = OkHttpClient.Builder()
+    fun provideNonAuthOkHttpClient(
+        integratedServerInterceptor: IntegratedServerInterceptor,
+        @Logging loggingInterceptor: Interceptor,
+    ): OkHttpClient = OkHttpClient.Builder()
+        .addInterceptor(integratedServerInterceptor)
         .addInterceptor(loggingInterceptor)
         .build()
 
@@ -92,7 +105,7 @@ object NetModule {
     fun provideAppRetrofit(@Auth client: OkHttpClient, converter: Factory): Retrofit = Retrofit.Builder()
         .client(client)
         .addConverterFactory(converter)
-        .baseUrl(activeServerUrl(BuildConfig.SOPT_DEV_BASE_URL, BuildConfig.SOPT_BASE_URL))
+        .baseUrl(if (BuildConfig.DEBUG) BuildConfig.SOPT_DEV_BASE_URL else BuildConfig.SOPT_BASE_URL)
         .build()
 
     @AppRetrofit(false)
@@ -101,7 +114,7 @@ object NetModule {
     fun provideNoneAuthAppRetrofit(client: OkHttpClient, converter: Factory): Retrofit = Retrofit.Builder()
         .client(client)
         .addConverterFactory(converter)
-        .baseUrl(activeServerUrl(BuildConfig.SOPT_DEV_BASE_URL, BuildConfig.SOPT_BASE_URL))
+        .baseUrl(if (BuildConfig.DEBUG) BuildConfig.SOPT_DEV_BASE_URL else BuildConfig.SOPT_BASE_URL)
         .build()
 
     @OperationRetrofit
@@ -110,7 +123,7 @@ object NetModule {
     fun provideOperationRetrofit(@Auth client: OkHttpClient, converter: Factory): Retrofit = Retrofit.Builder()
         .client(client)
         .addConverterFactory(converter)
-        .baseUrl(activeServerUrl(BuildConfig.SOPT_DEV_OPERATION_BASE_URL, BuildConfig.SOPT_OPERATION_BASE_URL))
+        .baseUrl(if (BuildConfig.DEBUG) BuildConfig.SOPT_DEV_OPERATION_BASE_URL else BuildConfig.SOPT_OPERATION_BASE_URL)
         .build()
 
     @AuthRetrofit
@@ -119,6 +132,6 @@ object NetModule {
     fun provideAuthRetrofit(client: OkHttpClient, converter: Factory): Retrofit = Retrofit.Builder()
         .client(client)
         .addConverterFactory(converter)
-        .baseUrl(activeServerUrl(BuildConfig.DEV_AUTH_API, BuildConfig.PROD_AUTH_API))
+        .baseUrl(if (BuildConfig.DEBUG) BuildConfig.DEV_AUTH_API else BuildConfig.PROD_AUTH_API)
         .build()
 }
