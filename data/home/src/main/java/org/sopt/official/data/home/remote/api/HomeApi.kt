@@ -30,29 +30,30 @@ import org.sopt.official.data.home.remote.response.HomeFloatingToastDto
 import org.sopt.official.data.home.remote.response.HomeLatestPostsResponseDto
 import org.sopt.official.data.home.remote.response.HomePopularPostsResponseDto
 import org.sopt.official.data.home.remote.response.HomeReviewFormResponseDto
+import org.sopt.official.common.network.BaseResponse
 import retrofit2.http.GET
 
 internal interface HomeApi {
 
     @GET("home/description")
-    suspend fun getHomeDescription(): HomeDescriptionResponseDto
+    suspend fun getHomeDescription(): BaseResponse<HomeDescriptionResponseDto>
 
     // TODO: isAppjamMode 소유권이 tab-app-service-info로 옮겨가 이 응답의 isAppjamMode는 더 이상 쓰지 않음. 우선 필드는 남겨둠.
     @GET("home/app-service")
-    suspend fun getHomeAppService(): HomeAppServicesResponseDto
+    suspend fun getHomeAppService(): BaseResponse<HomeAppServicesResponseDto>
 
     @GET("home/tab-app-service-info")
-    suspend fun getTabAppService(): HomeAppServicesResponseDto
+    suspend fun getTabAppService(): BaseResponse<HomeAppServicesResponseDto>
 
     @GET("home/review-form")
-    suspend fun getReviewForm(): HomeReviewFormResponseDto
+    suspend fun getReviewForm(): BaseResponse<HomeReviewFormResponseDto>
 
     @GET("home/floating-button")
-    suspend fun getHomeFloatingToast(): HomeFloatingToastDto
+    suspend fun getHomeFloatingToast(): BaseResponse<HomeFloatingToastDto>
 
     @GET("home/posts/popular")
-    suspend fun getHomePopularPosts(): HomePopularPostsResponseDto
+    suspend fun getHomePopularPosts(): BaseResponse<HomePopularPostsResponseDto>
 
     @GET("home/posts/latest")
-    suspend fun getHomeLatestPosts(): HomeLatestPostsResponseDto
+    suspend fun getHomeLatestPosts(): BaseResponse<HomeLatestPostsResponseDto>
 }

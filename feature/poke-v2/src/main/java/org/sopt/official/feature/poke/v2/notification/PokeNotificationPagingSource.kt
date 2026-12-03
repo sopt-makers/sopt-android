@@ -27,9 +27,6 @@ package org.sopt.official.feature.poke.v2.notification
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import org.sopt.official.domain.poke.entity.PokeUser
-import org.sopt.official.domain.poke.entity.onApiError
-import org.sopt.official.domain.poke.entity.onFailure
-import org.sopt.official.domain.poke.entity.onSuccess
 import org.sopt.official.domain.poke.usecase.GetPokeNotificationListUseCase
 import timber.log.Timber
 
@@ -64,9 +61,6 @@ class PokeNotificationPagingSource(
                 prevKey = prevKey,
                 nextKey = nextKey
             )
-        }.onApiError { statusCode, message ->
-            Timber.e("statusCode: $statusCode, message: $message")
-            loadResult = LoadResult.Error(Exception(message))
         }.onFailure { throwable ->
             Timber.e(throwable)
             loadResult = LoadResult.Error(throwable)

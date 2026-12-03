@@ -40,9 +40,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.sopt.official.domain.poke.entity.PokeUser
-import org.sopt.official.domain.poke.entity.onApiError
-import org.sopt.official.domain.poke.entity.onFailure
-import org.sopt.official.domain.poke.entity.onSuccess
 import org.sopt.official.domain.poke.type.PokeFriendType
 import org.sopt.official.domain.poke.type.PokeMessageType
 import org.sopt.official.domain.poke.usecase.GetFriendListDetailUseCase
@@ -97,9 +94,6 @@ class PokeFriendViewModel @Inject constructor(
                 .onSuccess { summary ->
                     _uiState.update { it.copy(sections = summary.toPokeFriendListSections()) }
                 }
-                .onApiError { _, _ ->
-                    emitErrorSnackbar()
-                }
                 .onFailure { throwable ->
                     emitErrorSnackbar(throwable)
                 }
@@ -139,9 +133,6 @@ class PokeFriendViewModel @Inject constructor(
                         )
                     }
                 }
-                .onApiError { _, _ ->
-                    emitErrorSnackbar()
-                }
                 .onFailure { throwable ->
                     emitErrorSnackbar(throwable)
                 }
@@ -170,9 +161,6 @@ class PokeFriendViewModel @Inject constructor(
                             ),
                         )
                     }
-                }
-                .onApiError { _, _ ->
-                    emitErrorSnackbar(isMessageSheet = true)
                 }
                 .onFailure { throwable ->
                     emitErrorSnackbar(throwable, isMessageSheet = true)
@@ -234,9 +222,6 @@ class PokeFriendViewModel @Inject constructor(
                     markPokedFriend(userId = sheet.target.userId)
                     getFriendListSummary()
                     showPokeResult(pokedUser, target = sheet.target)
-                }
-                .onApiError { _, _ ->
-                    emitErrorSnackbar()
                 }
                 .onFailure { throwable ->
                     emitErrorSnackbar(throwable)
