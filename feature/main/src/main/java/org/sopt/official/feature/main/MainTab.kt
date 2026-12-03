@@ -67,7 +67,7 @@ enum class MainTab(
     Poke(
         icon = R.drawable.ic_main_poke,
         contentDescription = "콕찌르기",
-        route = org.sopt.official.feature.poke.navigation.PokeGraph,
+        route = org.sopt.official.feature.poke.v2.navigation.PokeGraph,
         loggingName = "navi_poke",
         deeplink = "poke"
     ),

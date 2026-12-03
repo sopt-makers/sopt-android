@@ -134,7 +134,7 @@ private fun PokeSnackBarPreview() {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PokeSnackBar(message = "콕 찌르기를 완료했어요.", type = PokeSnackBarType.SUCCESS)
             PokeSnackBar(message = "익명 해제 시, 상대방이 나를 알 수 있어요.", type = PokeSnackBarType.WARNING)
-            PokeSnackBar(message = "문제가 발생했습니다.", type = PokeSnackBarType.FAILURE)
+            PokeSnackBar(message = "문제가 발생했어요", type = PokeSnackBarType.FAILURE)
         }
     }
 }

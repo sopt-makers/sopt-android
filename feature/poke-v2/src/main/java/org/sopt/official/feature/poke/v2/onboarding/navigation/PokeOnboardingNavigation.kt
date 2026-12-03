@@ -28,6 +28,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavOptions
 import kotlinx.serialization.Serializable
 import org.sopt.official.core.navigation.Route
+import org.sopt.official.feature.poke.v2.navigation.PokeSingleTopNavOptions
 
 /**
  * 콕찌르기 온보딩
@@ -44,7 +45,6 @@ data class PokeOnboarding(
 fun NavController.navigateToPokeOnboarding(
     userStatus: String,
     currentGeneration: Int = 0,
-    navOptions: NavOptions? = null
-) {
-    navigate(PokeOnboarding(currentGeneration, userStatus), navOptions)
-}
+    navOptions: NavOptions? = PokeSingleTopNavOptions,
+) = navigate(PokeOnboarding(currentGeneration, userStatus), navOptions)
+

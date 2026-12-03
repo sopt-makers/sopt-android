@@ -25,6 +25,7 @@
 package org.sopt.official.feature.poke.v2.notification.component
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -64,6 +65,7 @@ internal fun PokeNotificationTopAppBar(
                     .clickable(onClick = onNavigationIconClick)
             )
         },
+        windowInsets = WindowInsets(0),
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = SoptTheme.colors.bg.layer.basement
         )
