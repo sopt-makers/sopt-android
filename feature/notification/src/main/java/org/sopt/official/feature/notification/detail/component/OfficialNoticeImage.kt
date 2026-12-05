@@ -4,8 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -33,6 +34,7 @@ internal fun OfficialNoticeImage(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .aspectRatio(3f / 2f)
             .clip(RoundedCornerShape(SoptTheme.radius.r10))
             .border(
                 width = 1.dp,
@@ -43,8 +45,8 @@ internal fun OfficialNoticeImage(
         AsyncImage(
             model = imageUrl,
             contentDescription = null,
-            contentScale = ContentScale.FillWidth,
-            modifier = Modifier.fillMaxWidth()
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
         )
 
         Icon(
@@ -70,7 +72,6 @@ private fun OfficialNoticeImagePreview() {
         OfficialNoticeImage(
             imageUrl = "",
             onZoomClick = {},
-            modifier = Modifier.height(200.dp)
         )
     }
 }
