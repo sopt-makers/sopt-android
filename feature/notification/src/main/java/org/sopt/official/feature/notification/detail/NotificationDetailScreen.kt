@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.collections.immutable.persistentListOf
 import org.sopt.official.feature.notification.detail.component.NotificationDetailTopBar
 import org.sopt.official.feature.notification.detail.component.OfficialNoticeConfirmBottomBar
@@ -36,7 +37,7 @@ import org.sopt.official.feature.notification.detail.component.OfficialNoticeIma
 import org.sopt.official.feature.notification.detail.component.OfficialNoticeImageModal
 import org.sopt.official.feature.notification.detail.model.NotificationDetailModel
 import org.sopt.official.feature.notification.detail.model.NotificationDetailUiState
-import org.sopt.official.feature.notification.detail.model.OfficialNoticeMemberModel
+import org.sopt.official.feature.notification.detail.model.OfficialNoticeReadStatusType
 import org.sopt.official.mds.MdsIcons
 import org.sopt.official.mds.components.button.MdsActionButton
 import org.sopt.official.mds.components.button.MdsActionButtonSize
@@ -44,7 +45,28 @@ import org.sopt.official.mds.components.button.MdsActionButtonType
 import org.sopt.official.mds.theme.SoptTheme
 
 @Composable
-internal fun NotificationDetailScreen(
+internal fun NotificationDetailRoute(
+    viewModel: NotificationDetailViewModel,
+    navigateUp: () -> Unit,
+    navigateToReadStatus: () -> Unit,
+    navigateToLink: (String) -> Unit,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    NotificationDetailScreen(
+        uiState = uiState,
+        onBackClick = navigateUp,
+        onLinkClick = navigateToLink,
+        onConfirmClick = viewModel::confirmOfficialNotice,
+        onReadMembersClick = {
+            viewModel.onReadTabClick(OfficialNoticeReadStatusType.UNREAD)
+            navigateToReadStatus()
+        },
+    )
+}
+
+@Composable
+private fun NotificationDetailScreen(
     uiState: NotificationDetailUiState,
     onBackClick: () -> Unit,
     onLinkClick: (String) -> Unit,

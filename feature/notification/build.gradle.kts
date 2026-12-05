@@ -40,6 +40,7 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.analytics)
     implementation(projects.core.model)
+    implementation(projects.core.navigation)
 
     implementation(platform(libs.firebase))
     implementation(libs.bundles.firebase)

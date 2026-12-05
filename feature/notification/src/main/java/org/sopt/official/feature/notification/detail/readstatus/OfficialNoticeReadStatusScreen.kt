@@ -12,12 +12,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import org.sopt.official.feature.notification.detail.NotificationDetailViewModel
 import org.sopt.official.feature.notification.detail.component.NotificationDetailTopBar
 import org.sopt.official.feature.notification.detail.model.OfficialNoticeMemberModel
 import org.sopt.official.feature.notification.detail.model.OfficialNoticeReadStatusType
@@ -29,7 +32,24 @@ import org.sopt.official.mds.components.chip.MdsChipType
 import org.sopt.official.mds.theme.SoptTheme
 
 @Composable
-internal fun OfficialNoticeReadStatusScreen(
+internal fun OfficialNoticeReadStatusRoute(
+    viewModel: NotificationDetailViewModel,
+    navigateUp: () -> Unit,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    OfficialNoticeReadStatusScreen(
+        members = uiState.readStatusMembers,
+        unreadCount = uiState.detail?.unreadCount ?: 0,
+        readCount = uiState.detail?.readCount ?: 0,
+        selectedTab = uiState.selectedReadTab,
+        onTabClick = viewModel::onReadTabClick,
+        onBackClick = navigateUp,
+    )
+}
+
+@Composable
+private fun OfficialNoticeReadStatusScreen(
     members: ImmutableList<OfficialNoticeMemberModel>,
     unreadCount: Int,
     readCount: Int,
