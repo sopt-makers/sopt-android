@@ -32,4 +32,7 @@ enum class NotificationCategory(
     OFFICIAL_NOTICE("공식 공지", "OFFICIAL_NOTICE"),
     NOTICE("일반 알림", "NOTICE"),
     NEWS("소식", "NEWS");
+
+    val isReadAllVisible: Boolean
+        get() = this == NOTICE || this == NEWS
 }

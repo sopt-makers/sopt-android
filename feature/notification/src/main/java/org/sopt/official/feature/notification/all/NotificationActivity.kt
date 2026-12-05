@@ -163,7 +163,7 @@ class NotificationActivity : AppCompatActivity() {
                                 )
                             },
                             actions = {
-                                if (notifications.itemCount > 0) {
+                                if (state.notificationCategory.isReadAllVisible && notifications.itemCount > 0) {
                                     Text(
                                         text = "모두 읽음",
                                         style = SoptTheme.typography.title5,
