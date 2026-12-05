@@ -56,7 +56,12 @@ class NotificationDetailViewModel @Inject constructor(
         getNotificationDetail(notificationId)
     }
 
+    // TODO: 서버 구현 완료 이후 더미 삭제
     fun getNotificationDetail(id: String) {
+        officialNoticeDummyUiState(id)?.let {
+            _uiState.value = it
+            return
+        }
         viewModelScope.launch {
             getNotificationDetailUseCase(id).onSuccess {
                 _uiState.value = NotificationDetailUiState(detail = it.toUiModel())
