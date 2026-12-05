@@ -39,7 +39,6 @@ internal fun OfficialNoticeImage(
                 color = SoptTheme.colors.stroke.neutral.subtle,
                 shape = RoundedCornerShape(SoptTheme.radius.r10)
             )
-            .clickable(onClick = onZoomClick)
     ) {
         AsyncImage(
             model = imageUrl,
@@ -56,6 +55,7 @@ internal fun OfficialNoticeImage(
                 .align(Alignment.BottomEnd)
                 .padding(SoptTheme.spacing.s16)
                 .clip(CircleShape)
+                .clickable(onClick = onZoomClick)
                 .background(SoptTheme.colors.bg.dim.default)
                 .padding(SoptTheme.spacing.s6)
                 .size(20.dp)

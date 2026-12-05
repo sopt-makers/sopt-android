@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
-import org.sopt.official.common.util.noRippleClickable
 import org.sopt.official.mds.MdsIcons
 import org.sopt.official.mds.theme.SoptTheme
 
@@ -39,7 +38,6 @@ internal fun OfficialNoticeImageModal(
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .noRippleClickable(onClick = onDismiss)
                 .background(SoptTheme.colors.bg.dim.default)
                 .padding(SoptTheme.spacing.s16),
             horizontalAlignment = Alignment.CenterHorizontally,
