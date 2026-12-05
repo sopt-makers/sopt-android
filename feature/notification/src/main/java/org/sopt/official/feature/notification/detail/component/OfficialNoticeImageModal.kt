@@ -27,7 +27,7 @@ import org.sopt.official.mds.MdsIcons
 import org.sopt.official.mds.theme.SoptTheme
 
 @Composable
-internal fun NotificationImageModal(
+internal fun OfficialNoticeImageModal(
     imageUrl: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -70,9 +70,9 @@ internal fun NotificationImageModal(
 
 @Preview
 @Composable
-private fun NotificationImageModalPreview() {
+private fun OfficialNoticeImageModalPreview() {
     SoptTheme {
-        NotificationImageModal(
+        OfficialNoticeImageModal(
             imageUrl = "",
             onDismiss = {}
         )

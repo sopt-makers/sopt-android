@@ -25,7 +25,7 @@ import org.sopt.official.mds.MdsIcons
 import org.sopt.official.mds.theme.SoptTheme
 
 @Composable
-internal fun NoticeImage(
+internal fun OfficialNoticeImage(
     imageUrl: String,
     onZoomClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -65,9 +65,9 @@ internal fun NoticeImage(
 
 @Preview
 @Composable
-private fun NoticeImagePreview() {
+private fun OfficialNoticeImagePreview() {
     SoptTheme {
-        NoticeImage(
+        OfficialNoticeImage(
             imageUrl = "",
             onZoomClick = {},
             modifier = Modifier.height(200.dp)

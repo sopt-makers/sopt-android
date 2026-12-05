@@ -31,7 +31,7 @@ import org.sopt.official.mds.components.button.MdsActionButtonType
 import org.sopt.official.mds.theme.SoptTheme
 
 @Composable
-internal fun NoticeConfirmBottomBar(
+internal fun OfficialNoticeConfirmBottomBar(
     readCount: Int,
     isConfirmed: Boolean,
     onReadMembersClick: () -> Unit,
@@ -115,16 +115,16 @@ internal fun NoticeConfirmBottomBar(
 
 @Preview
 @Composable
-private fun NoticeConfirmBottomBarPreview() {
+private fun OfficialNoticeConfirmBottomBarPreview() {
     SoptTheme {
         Column {
-            NoticeConfirmBottomBar(
+            OfficialNoticeConfirmBottomBar(
                 readCount = 4,
                 isConfirmed = false,
                 onReadMembersClick = {},
                 onConfirmClick = {}
             )
-            NoticeConfirmBottomBar(
+            OfficialNoticeConfirmBottomBar(
                 readCount = 4,
                 isConfirmed = true,
                 onReadMembersClick = {},
