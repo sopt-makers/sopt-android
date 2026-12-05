@@ -1,0 +1,153 @@
+package org.sopt.official.feature.notification.detail.readstatus
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import org.sopt.official.feature.notification.detail.component.NotificationDetailTopBar
+import org.sopt.official.feature.notification.detail.model.OfficialNoticeMemberModel
+import org.sopt.official.feature.notification.detail.model.OfficialNoticeReadStatusType
+import org.sopt.official.mds.components.avatar.MdsAvatar
+import org.sopt.official.mds.components.avatar.MdsAvatarFallbackType
+import org.sopt.official.mds.components.chip.MdsChip
+import org.sopt.official.mds.components.chip.MdsChipSize
+import org.sopt.official.mds.components.chip.MdsChipType
+import org.sopt.official.mds.theme.SoptTheme
+
+@Composable
+internal fun OfficialNoticeReadStatusScreen(
+    members: ImmutableList<OfficialNoticeMemberModel>,
+    unreadCount: Int,
+    readCount: Int,
+    selectedTab: OfficialNoticeReadStatusType,
+    onTabClick: (OfficialNoticeReadStatusType) -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = SoptTheme.colors.bg.layer.basement,
+        topBar = {
+            NotificationDetailTopBar(
+                title = "공지 확인 현황",
+                onBackClick = onBackClick
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            verticalArrangement = Arrangement.spacedBy(SoptTheme.spacing.s4),
+        ) {
+            Row(
+                modifier = Modifier.padding(
+                    horizontal = SoptTheme.spacing.s20,
+                    vertical = SoptTheme.spacing.s12,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(SoptTheme.spacing.s10),
+            ) {
+                OfficialNoticeReadStatusType.entries.forEach { tab ->
+                    val count = when (tab) {
+                        OfficialNoticeReadStatusType.UNREAD -> unreadCount
+                        OfficialNoticeReadStatusType.READ -> readCount
+                    }
+                    MdsChip(
+                        text = "${tab.label} ${count}명",
+                        selected = selectedTab == tab,
+                        onClick = { onTabClick(tab) },
+                        type = MdsChipType.SOLID,
+                        size = MdsChipSize.SMALL
+                    )
+                }
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(
+                    items = members,
+                    key = { it.memberId }
+                ) { member ->
+                    OfficialNoticeMemberItem(member = member)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfficialNoticeMemberItem(
+    member: OfficialNoticeMemberModel,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = SoptTheme.spacing.s20,
+                    vertical = SoptTheme.spacing.s10,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MdsAvatar(
+                imageUrl = member.profileImage,
+                size = 50.dp,
+                fallbackType = MdsAvatarFallbackType.SUBTLE,
+                strokeColor = SoptTheme.colors.stroke.neutral.defaultFocused
+            )
+
+            Text(
+                text = member.name,
+                style = SoptTheme.typography.heading4,
+                color = SoptTheme.colors.fg.neutral.bold,
+                modifier = Modifier.padding(start = SoptTheme.spacing.s10)
+            )
+
+            Text(
+                text = member.generationPart,
+                style = SoptTheme.typography.label4,
+                color = SoptTheme.colors.fg.neutral.subtle,
+                modifier = Modifier.padding(start = SoptTheme.spacing.s8)
+            )
+        }
+
+        HorizontalDivider(color = SoptTheme.colors.stroke.neutral.ghost)
+    }
+}
+
+@Preview
+@Composable
+private fun OfficialNoticeReadStatusScreenPreview() {
+    SoptTheme {
+        OfficialNoticeReadStatusScreen(
+            members = persistentListOf(
+                OfficialNoticeMemberModel(1, "황보혜정", "", "33기 안드로이드"),
+                OfficialNoticeMemberModel(2, "황보혜정", "", "33기 안드로이드"),
+                OfficialNoticeMemberModel(3, "황보혜정", "", "33기 안드로이드"),
+            ),
+            unreadCount = 10,
+            readCount = 4,
+            selectedTab = OfficialNoticeReadStatusType.UNREAD,
+            onTabClick = {},
+            onBackClick = {}
+        )
+    }
+}
