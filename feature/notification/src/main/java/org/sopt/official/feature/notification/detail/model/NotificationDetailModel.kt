@@ -16,8 +16,8 @@ data class NotificationDetailModel(
     val isOfficialNotice: Boolean = false,
     val imageUrls: ImmutableList<String> = persistentListOf(),
     val isConfirmed: Boolean = false,
-    val readMembers: ImmutableList<OfficialNoticeMemberModel> = persistentListOf(),
-    val unreadMembers: ImmutableList<OfficialNoticeMemberModel> = persistentListOf(),
+    val readCount: Int = 0,
+    val unreadCount: Int = 0,
 ) {
     val link: String?
         get() = webLink?.takeIf(String::isNotBlank) ?: deepLink?.takeIf(String::isNotBlank)

@@ -68,7 +68,7 @@ internal fun NotificationDetailScreen(
         bottomBar = {
             when {
                 detail != null && detail.isOfficialNotice -> OfficialNoticeConfirmBottomBar(
-                    readCount = detail.readMembers.size,
+                    readCount = detail.readCount,
                     isConfirmed = detail.isConfirmed,
                     onReadMembersClick = onReadMembersClick,
                     onConfirmClick = onConfirmClick
@@ -239,13 +239,6 @@ private fun DeletedNotificationContent(
     }
 }
 
-private val previewMember = OfficialNoticeMemberModel(
-    memberId = 1,
-    name = "황보혜정",
-    profileImage = "",
-    generationPart = "33기 안드로이드"
-)
-
 private val previewNotice = NotificationDetailModel(
     notificationId = "1",
     title = "SOPT Playground 멘토링 오픈 공지",
@@ -255,7 +248,8 @@ private val previewNotice = NotificationDetailModel(
     webLink = "https://www.sopt.org",
     isOfficialNotice = true,
     imageUrls = persistentListOf("https://example.com/image1.png", "https://example.com/image2.png"),
-    readMembers = persistentListOf(previewMember, previewMember, previewMember, previewMember)
+    readCount = 4,
+    unreadCount = 10,
 )
 
 @Preview
