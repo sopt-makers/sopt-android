@@ -40,9 +40,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.sopt.official.domain.poke.entity.PokeUser
-import org.sopt.official.domain.poke.entity.onApiError
-import org.sopt.official.domain.poke.entity.onFailure
-import org.sopt.official.domain.poke.entity.onSuccess
 import org.sopt.official.domain.poke.type.PokeFriendType
 import org.sopt.official.domain.poke.type.PokeMessageType
 import org.sopt.official.domain.poke.usecase.GetFriendListDetailUseCase
@@ -52,7 +49,7 @@ import org.sopt.official.domain.poke.usecase.PokeUserUseCase
 import org.sopt.official.feature.poke.v2.component.PokeSnackBarType
 import org.sopt.official.feature.poke.v2.friend.model.FriendListSheetState
 import org.sopt.official.feature.poke.v2.friend.model.MessageSheetState
-import org.sopt.official.feature.poke.v2.friend.model.PokeRelationChangeState
+import org.sopt.official.feature.poke.v2.model.PokeRelationChangeState
 import org.sopt.official.feature.poke.v2.friend.model.toPokeFriendListSections
 import org.sopt.official.feature.poke.v2.friend.navigation.PokeFriend
 import org.sopt.official.feature.poke.v2.main.model.PokeMessageUiState
@@ -97,9 +94,6 @@ class PokeFriendViewModel @Inject constructor(
                 .onSuccess { summary ->
                     _uiState.update { it.copy(sections = summary.toPokeFriendListSections()) }
                 }
-                .onApiError { _, _ ->
-                    emitErrorSnackbar()
-                }
                 .onFailure { throwable ->
                     emitErrorSnackbar(throwable)
                 }
@@ -139,9 +133,6 @@ class PokeFriendViewModel @Inject constructor(
                         )
                     }
                 }
-                .onApiError { _, _ ->
-                    emitErrorSnackbar()
-                }
                 .onFailure { throwable ->
                     emitErrorSnackbar(throwable)
                 }
@@ -170,9 +161,6 @@ class PokeFriendViewModel @Inject constructor(
                             ),
                         )
                     }
-                }
-                .onApiError { _, _ ->
-                    emitErrorSnackbar(isMessageSheet = true)
                 }
                 .onFailure { throwable ->
                     emitErrorSnackbar(throwable, isMessageSheet = true)
@@ -232,10 +220,6 @@ class PokeFriendViewModel @Inject constructor(
                     markPokedFriend(userId = sheet.target.userId)
                     getFriendListSummary()
                     showPokeResult(pokedUser)
-                }
-                .onApiError { _, _ ->
-                    closeMessageSheet()
-                    emitErrorSnackbar()
                 }
                 .onFailure { throwable ->
                     closeMessageSheet()

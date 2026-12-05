@@ -63,12 +63,20 @@ class DefaultSoptStorage @Inject constructor(
         preferences[KEY_ONBOARDING_COMPLETED]
     }
 
+    override val sopletterNickname: Flow<String?> = dataStore.data.map { preferences ->
+        preferences[KEY_SOPLETTER_NICKNAME]
+    }
+
     override val isAppjamMode: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[KEY_IS_APPJAM_MODE] ?: false
     }
 
     override val isNotificationPermissionRequested: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[KEY_NOTIFICATION_PERMISSION_REQUESTED] ?: false
+    }
+
+    override val needProfileSetup: Flow<Boolean> = dataStore.data.map { preferences ->
+        preferences[KEY_NEED_PROFILE_SETUP] ?: false
     }
 
     override suspend fun saveTokens(accessToken: String, refreshToken: String) {
@@ -123,9 +131,10 @@ class DefaultSoptStorage @Inject constructor(
         }
     }
 
-    override suspend fun saveOnboardingCompleted(isOnboarded: Boolean) {
+    override suspend fun saveSopletterProfile(isOnboarded: Boolean, nickname: String) {
         dataStore.edit { preferences ->
             preferences[KEY_ONBOARDING_COMPLETED] = isOnboarded
+            preferences[KEY_SOPLETTER_NICKNAME] = nickname
         }
     }
 
@@ -141,11 +150,24 @@ class DefaultSoptStorage @Inject constructor(
         }
     }
 
+    override suspend fun saveNeedProfileSetup(needProfileSetup: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[KEY_NEED_PROFILE_SETUP] = needProfileSetup
+        }
+    }
+
     override suspend fun clearUser() {
         dataStore.edit { preferences ->
             preferences.remove(KEY_USER_STATUS)
             preferences.remove(KEY_PUSH_TOKEN)
             preferences.remove(KEY_PLATFORM)
+        }
+    }
+
+    override suspend fun clearSopletterProfile() {
+        dataStore.edit { preferences ->
+            preferences.remove(KEY_ONBOARDING_COMPLETED)
+            preferences.remove(KEY_SOPLETTER_NICKNAME)
         }
     }
 
@@ -167,8 +189,10 @@ class DefaultSoptStorage @Inject constructor(
         private val KEY_PUSH_TOKEN = stringPreferencesKey("push_token")
         private val KEY_PLATFORM = stringPreferencesKey("platform")
         private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        private val KEY_SOPLETTER_NICKNAME = stringPreferencesKey("sopletter_nickname")
         private val KEY_IS_APPJAM_MODE = booleanPreferencesKey("is_appjam_mode")
         private val KEY_NOTIFICATION_PERMISSION_REQUESTED = booleanPreferencesKey("notification_permission_requested")
+        private val KEY_NEED_PROFILE_SETUP = booleanPreferencesKey("need_profile_setup")
 
 
         private const val DEFAULT_VALUE = ""
