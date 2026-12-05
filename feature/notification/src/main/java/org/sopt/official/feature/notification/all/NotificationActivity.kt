@@ -78,6 +78,7 @@ import org.sopt.official.common.view.toast
 import org.sopt.official.designsystem.component.dialog.NetworkErrorDialog
 import org.sopt.official.designsystem.component.indicator.LoadingIndicator
 import org.sopt.official.feature.notification.NotificationAnalyticsEvent
+import org.sopt.official.feature.notification.BuildConfig
 import org.sopt.official.feature.notification.NotificationAnalyticsPropertyKey
 import org.sopt.official.feature.notification.R
 import org.sopt.official.feature.notification.all.component.NotificationCategoryChip
@@ -204,15 +205,18 @@ class NotificationActivity : AppCompatActivity() {
                             modifier = Modifier
                                 .padding(start = 20.dp, top = 12.dp, bottom = 10.dp)
                         ) {
-                            NotificationCategory.entries.forEach { notification ->
-                                NotificationCategoryChip(
-                                    category = notification.category,
-                                    isSelected = state.notificationCategory == notification,
-                                    onClick = {
-                                        viewModel.updateNotificationCategory(category = notification)
-                                    }
-                                )
-                            }
+                            // TODO: 서버 구현 이후 DEBUG 조건 삭제
+                            NotificationCategory.entries
+                                .filter { BuildConfig.DEBUG || it != NotificationCategory.OFFICIAL_NOTICE }
+                                .forEach { notification ->
+                                    NotificationCategoryChip(
+                                        category = notification.category,
+                                        isSelected = state.notificationCategory == notification,
+                                        onClick = {
+                                            viewModel.updateNotificationCategory(category = notification)
+                                        }
+                                    )
+                                }
                         }
 
                         Box(
