@@ -90,7 +90,7 @@ internal fun officialNoticeDummyUiState(notificationId: String): NotificationDet
                 deepLink = null,
                 webLink = null,
                 isOfficialNotice = true,
-                imageUrls = persistentListOf(""),
+                imageUrls = persistentListOf("", ""),
                 readCount = 4,
                 unreadCount = 3,
             ),
