@@ -6,6 +6,7 @@ import androidx.navigation.NavOptions
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navOptions
 import kotlinx.serialization.Serializable
 import org.sopt.official.core.navigation.Route
 import org.sopt.official.feature.notification.detail.NotificationDetailRoute
@@ -40,7 +41,11 @@ internal fun NotificationDetailNavHost(
             NotificationDetailRoute(
                 viewModel = viewModel,
                 navigateUp = navigateUp,
-                navigateToReadStatus = { navController.navigateToOfficialNoticeReadStatus() },
+                navigateToReadStatus = {
+                    navController.navigateToOfficialNoticeReadStatus(
+                        navOptions = navOptions { launchSingleTop = true },
+                    )
+                },
                 navigateToLink = navigateToLink,
             )
         }
