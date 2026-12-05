@@ -29,6 +29,7 @@ enum class NotificationCategory(
     val serverCode: String,
 ) {
     ALL("전체알림", "ALL"),
-    NOTICE("공식 공지", "NOTICE"),
-    NEWS("소식", "NEWS")
+    OFFICIAL_NOTICE("공식 공지", "OFFICIAL_NOTICE"),
+    NOTICE("일반 알림", "NOTICE"),
+    NEWS("소식", "NEWS");
 }
