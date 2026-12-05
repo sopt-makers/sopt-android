@@ -140,8 +140,10 @@ private fun NotificationDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = SoptTheme.spacing.s20)
-                        .padding(bottom = SoptTheme.spacing.s16)
+                        .padding(
+                            vertical = SoptTheme.spacing.s16,
+                            horizontal = SoptTheme.spacing.s20,
+                        )
                 )
             }
         }
