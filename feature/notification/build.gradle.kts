@@ -53,5 +53,4 @@ dependencies {
     implementation(libs.coil.core)
     implementation(libs.android.lottie)
     implementation(libs.fragment.ktx)
-    implementation(libs.dotsindicator)
 }

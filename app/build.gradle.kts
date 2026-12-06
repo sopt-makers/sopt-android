@@ -142,7 +142,7 @@ dependencies {
     implementation(projects.feature.soptamp)
     implementation(projects.feature.auth)
     implementation(projects.feature.mypage)
-    implementation(projects.feature.poke)
+    implementation(projects.feature.pokeV2)
     implementation(projects.feature.notification)
     implementation(projects.feature.home)
     implementation(projects.feature.main)

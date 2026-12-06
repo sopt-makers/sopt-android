@@ -74,7 +74,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -94,13 +93,11 @@ import org.sopt.official.feature.main.component.MainBottomBarAlarmBadge
 import org.sopt.official.feature.main.model.PlaygroundWebLink
 import org.sopt.official.feature.main.model.SoptWebLink
 import org.sopt.official.feature.mypage.navigation.myPageNavGraph
-import org.sopt.official.feature.poke.navigation.PokeNotification
-import org.sopt.official.feature.poke.navigation.navigateToPokeFriendList
-import org.sopt.official.feature.poke.navigation.navigateToPokeNotification
-import org.sopt.official.feature.poke.navigation.navigateToPokeOnboarding
-import org.sopt.official.feature.poke.navigation.pokeNavGraph
-import org.sopt.official.feature.poke.v2.navigation.navigateToPoke
+import org.sopt.official.feature.poke.v2.navigation.PokeDeepLinkArgs
+import org.sopt.official.feature.poke.v2.navigation.consumePokeDeepLink
+import org.sopt.official.feature.poke.v2.navigation.navigateToPokeDeepLink
 import org.sopt.official.feature.poke.v2.navigation.pokeGraph
+import org.sopt.official.feature.poke.v2.onboarding.navigation.navigateToPokeOnboarding
 import org.sopt.official.feature.sopletter.navigation.navigateToSopletter
 import org.sopt.official.feature.sopletter.navigation.sopletterGraph
 import org.sopt.official.feature.soptlog.navigation.SoptLog
@@ -198,27 +195,14 @@ fun MainScreen(
     }
 
     // poke 검사 로직
-    val shouldNavigateToPoke = remember(intentState) {
-        val intent = intentState
-        intent?.getBooleanExtra("isPokeDeepLink", false) == true
-    }
+    val pokeDeepLink = remember(intentState) { PokeDeepLinkArgs.from(intentState) }
 
-    val shouldNavigateToPokeNotification = remember(intentState) {
-        val intent = intentState
-        intent?.getBooleanExtra("isPokeNotification", false) == true
-    }
-
-    val shouldNavigatePokeFriendList = remember(intentState) {
-        val intent = intentState
-        intent?.getBooleanExtra("isPokeFriendList", false) == true
-    }
-
+    // intentState 를 키에 포함해, 같은 목적지의 딥링크가 연속으로 와도(새 Intent) 매번 처리한다.
     LaunchedEffect(
+        intentState,
         shouldNavigateToSoptamp,
         shouldNavigateToAppjamtamp,
-        shouldNavigateToPoke,
-        shouldNavigateToPokeNotification,
-        shouldNavigatePokeFriendList,
+        pokeDeepLink,
         shouldNavigateToMyPage,
         shouldNavigateToSoptLog,
         shouldNavigateToSopletter
@@ -260,30 +244,12 @@ fun MainScreen(
             sopletterIntent?.putExtra("isSopletterDeepLink", false)
         }
 
-        if (shouldNavigateToPoke) {
-            navigator.navigate(MainTab.Poke, userStatus)
-            activity?.intent?.putExtra("isPokeDeepLink", false)
+        when (val deepLink = pokeDeepLink) {
+            null -> Unit
+            PokeDeepLinkArgs.Poke -> navigator.navigate(MainTab.Poke, userStatus)
+            is PokeDeepLinkArgs.Screen -> navigator.navController.navigateToPokeDeepLink(deepLink)
         }
-
-        if (shouldNavigateToPokeNotification) {
-            val isAlreadyOnPokeNotification =
-                navigator.navController.currentBackStackEntry
-                    ?.destination
-                    ?.hasRoute<PokeNotification>() == true
-
-            if (!isAlreadyOnPokeNotification) {
-                navigator.navController.navigateToPokeNotification(userStatus.name, null)
-            }
-            activity?.intent?.putExtra("isPokeNotification", false)
-        }
-
-        if (shouldNavigatePokeFriendList) {
-            navigator.navController.navigateToPokeFriendList(
-                activity?.intent?.getStringExtra("friendType"),
-                null
-            )
-            activity?.intent?.putExtra("isPokeFriendList", false)
-        }
+        if (pokeDeepLink != null) activity?.intent?.consumePokeDeepLink()
     }
 
     Scaffold(
@@ -363,13 +329,6 @@ fun MainScreen(
 
                             override fun navigateToSchedule() = context.startActivity(applicationNavigator.getScheduleActivityIntent())
 
-                            // TODO(poke-v2): 정식 연결점이 아닌 개발자 전용 테스트 진입점이다.
-                            //  정식 연결점이 정해지면 MainTab/Route 기반 네비게이션으로 교체해야 한다.
-                            override fun navigateToPokeV2Test() {
-                                if (!BuildConfig.DEBUG) return
-                                navigator.navController.navigateToPoke()
-                            }
-
                             override fun navigateToEditProfile() {
                                 val intent = Intent(context, WebViewActivity::class.java).apply {
                                     putExtra(INTENT_URL, PlaygroundWebLink.EDIT_PROFILE)
@@ -408,8 +367,8 @@ fun MainScreen(
                             override fun navigateToPoke(url: String, isNewPoke: Boolean, currentDestination: Int) =
                                 when (isNewPoke) {
                                     true -> navigator.navController.navigateToPokeOnboarding(
-                                        generation = currentDestination,
-                                        userStatus = userStatus.name
+                                        userStatus = userStatus.name,
+                                        currentGeneration = currentDestination,
                                     )
 
                                     false -> navigator.navigate(MainTab.Poke, userStatus)
@@ -436,15 +395,6 @@ fun MainScreen(
                         navController = navigator.navController
                     )
 
-                    pokeNavGraph(
-                        navController = navigator.navController,
-                        paddingValues = contentPadding,
-                        userStatus = userStatus
-                    )
-
-                    // TODO(poke-v2): 정식 연결점이 아닌, 개발자 전용 테스트 진입점(홈 로고 롱클릭)을 위해
-                    //  v2 그래프만 임시로 같이 등록해둔다. 테스트가 끝나면 이 그래프를 MainTab/Route 기반의
-                    //  정식 연결점으로 교체해야 한다.
                     pokeGraph(
                         navController = navigator.navController,
                         userStatus = userStatus,
@@ -484,11 +434,14 @@ fun MainScreen(
                                 override fun navigateToPoke(url: String, isNewPoke: Boolean, currentDestination: Int, friendType: String?) {
                                     when {
                                         url.contains("home/poke/friend-list-summary") -> {
-                                            navigator.navController.navigateToPokeFriendList(friendType, null)
+                                            navigator.navController.navigateToPokeDeepLink(PokeDeepLinkArgs.FriendList(friendType))
                                         }
 
                                         isNewPoke -> {
-                                            navigator.navController.navigateToPokeOnboarding(currentDestination, userStatus.name)
+                                            navigator.navController.navigateToPokeOnboarding(
+                                                userStatus = userStatus.name,
+                                                currentGeneration = currentDestination,
+                                            )
                                         }
 
                                         else -> {

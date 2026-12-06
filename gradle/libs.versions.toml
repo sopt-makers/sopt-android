@@ -56,7 +56,6 @@ timber = "5.0.1"
 coil = "2.7.0"
 coil3 = "3.6.3"
 lottie = "6.7.1"
-dotsindicator = "5.1.0"
 deepLinkDispatch = "7.2.2"
 rin = "0.4.0"
 mozilla-component-utils = "146.0.1"
@@ -196,7 +195,6 @@ android-lottie = { module = "com.airbnb.android:lottie", version.ref = "lottie" 
 constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark-macro-junit4" }
 profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
-dotsindicator = { module = "com.tbuonomo:dotsindicator", version.ref = "dotsindicator" }
 deeplink-dispatch = { group = "com.airbnb", name = "deeplinkdispatch", version.ref = "deepLinkDispatch" }
 deeplink-dispatch-processor = { group = "com.airbnb", name = "deeplinkdispatch-processor", version.ref = "deepLinkDispatch" }
 rin = { module = "io.github.takahirom.rin:rin", version.ref = "rin" }

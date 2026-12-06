@@ -39,8 +39,8 @@ import org.sopt.official.feature.home.navigation.Home
 import org.sopt.official.feature.home.navigation.navigateToHome
 import org.sopt.official.feature.mypage.navigation.MyPageGraph
 import org.sopt.official.feature.mypage.navigation.navigateToMyPage
-import org.sopt.official.feature.poke.navigation.PokeGraph
-import org.sopt.official.feature.poke.navigation.navigateToPokeEntry
+import org.sopt.official.feature.poke.v2.navigation.PokeGraph
+import org.sopt.official.feature.poke.v2.navigation.navigateToPoke
 import org.sopt.official.model.UserStatus
 import org.sopt.official.stamp.feature.navigation.navigateToSoptamp
 
@@ -95,17 +95,13 @@ class MainNavigator(
                 navOptions = navOptions
             )
 
-            MainTab.Poke -> {
-                navController.navigateToPokeEntry(
-                    navOptions = navOptions
-                )
-            }
+            MainTab.Poke -> navController.navigateToPoke(
+                navOptions = navOptions
+            )
 
-            MainTab.MyPage -> {
-                navController.navigateToMyPage(
-                    navOptions = navOptions
-                )
-            }
+            MainTab.MyPage -> navController.navigateToMyPage(
+                navOptions = navOptions
+            )
         }
     }
 
@@ -141,7 +137,7 @@ class MainNavigator(
             }
 
             MainTab.Poke -> {
-                navController.navigateToPokeEntry(
+                navController.navigateToPoke(
                     navOptions = navOptions {
                         popUpTo<PokeGraph> { inclusive = true }
                         launchSingleTop = true

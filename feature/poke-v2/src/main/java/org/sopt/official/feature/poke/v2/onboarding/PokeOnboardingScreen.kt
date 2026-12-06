@@ -87,6 +87,7 @@ fun PokeOnboardingRoute(
     navigateUp: () -> Unit,
     onShowSnackbar: (PokeSnackBarVisuals) -> Unit,
     navigateToProfile: (Int) -> Unit,
+    navigateToMain: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PokeOnboardingViewModel = hiltViewModel(),
 ) {
@@ -106,7 +107,7 @@ fun PokeOnboardingRoute(
                 is PokeOnboardingSideEffect.ShowError ->
                     onShowSnackbar(
                         PokeSnackBarVisuals(
-                            message = effect.message ?: "문제가 발생했습니다.",
+                            message = effect.message?.takeIf { it.isNotBlank() } ?: "문제가 발생했어요",
                             type = PokeSnackBarType.FAILURE,
                         ),
                     )
@@ -209,7 +210,10 @@ fun PokeOnboardingRoute(
         PokeCelebrationLottie(
             lottieRes = PokeR.raw.friendcomplete,
             message = completeMessage,
-            onAnimationEnd = { friendCompleteMessage = null },
+            onAnimationEnd = {
+                friendCompleteMessage = null
+                navigateToMain()
+            },
         )
     }
 }

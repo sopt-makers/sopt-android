@@ -44,13 +44,13 @@ internal fun PokeRelationChangeOverlay(
     when (relationChange) {
         is PokeRelationChangeState.Friend -> PokeCelebrationLottie(
             lottieRes = R.raw.friendcomplete,
-            message = "찌르기 답장으로\n${relationChange.user.anonymousName}님과 친구가 되었어요!",
+            message = "찌르기 답장으로\n${relationChange.user.celebrationName}님과 친구가 되었어요!",
             onAnimationEnd = onRelationChangeLottieEnd
         )
 
         is PokeRelationChangeState.BestFriend -> PokeRelationChangeLottie(
             type = PokeRelationChangeType.BEST_FRIEND,
-            anonymousName = relationChange.user.anonymousName,
+            anonymousName = relationChange.user.celebrationName,
             hint = "${relationChange.user.userGeneration}기 ${relationChange.user.userPart}파트",
             onAnimationEnd = onRelationChangeLottieEnd,
             modifier = modifier,
@@ -58,7 +58,7 @@ internal fun PokeRelationChangeOverlay(
 
         is PokeRelationChangeState.Soulmate -> PokeRelationChangeLottie(
             type = PokeRelationChangeType.SOULMATE,
-            anonymousName = relationChange.user.anonymousName,
+            anonymousName = relationChange.user.celebrationName,
             onAnimationEnd = onRelationChangeLottieEnd,
             modifier = modifier,
         )
