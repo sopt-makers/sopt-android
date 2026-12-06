@@ -24,7 +24,6 @@
  */
 package org.sopt.official.feature.poke.v2.friend
 
-import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,11 +45,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,7 +57,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import org.sopt.official.analytics.compose.LocalTracker
 import org.sopt.official.analytics.trackViewType
-import org.sopt.official.common.BuildConfig
 import org.sopt.official.common.util.throttledNoRippleClickable
 import org.sopt.official.domain.poke.type.PokeFriendType
 import org.sopt.official.domain.poke.type.PokeMessageType
@@ -80,19 +77,18 @@ import org.sopt.official.mds.MdsIcons
 import org.sopt.official.mds.theme.SoptTheme
 import org.sopt.official.model.UserStatus
 import org.sopt.official.model.toViewType
-import org.sopt.official.webview.view.WebViewActivity
 
 @Composable
 internal fun PokeFriendRoute(
     userStatus: UserStatus,
     navigateUp: () -> Unit,
+    navigateToProfile: (userId: Int) -> Unit,
     onShowSnackbar: (PokeSnackBarVisuals) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PokeFriendViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
-    val context = LocalContext.current
     val messageSheetSnackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val tracker = LocalTracker.current
@@ -144,10 +140,7 @@ internal fun PokeFriendRoute(
                 viewType = viewType,
                 properties = friendClickProperties(userId = userId, friendListType = friendListType),
             )
-            Intent(context, WebViewActivity::class.java).apply {
-                putExtra(WebViewActivity.INTENT_URL, PLAYGROUND_PROFILE_URL.format(userId))
-                context.startActivity(this)
-            }
+            navigateToProfile(userId)
         },
         onPokeClick = { user, friendListType ->
             tracker.trackViewType(
@@ -352,7 +345,6 @@ private fun friendClickProperties(
     friendListType?.let { put(PokeAnalyticsPropertyKey.FRIEND_TYPE, it.toAnalyticsValue()) }
 }
 
-private const val PLAYGROUND_PROFILE_URL = BuildConfig.PLAYGROUND_API + "members/%d"
 
 @Preview(showBackground = true, backgroundColor = 0xFF000000)
 @Composable

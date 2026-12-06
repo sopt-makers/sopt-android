@@ -31,6 +31,7 @@ import org.sopt.official.data.poke.dto.request.GetPokeNotificationListRequest
 import org.sopt.official.data.poke.dto.request.PokeUserRequest
 import org.sopt.official.data.poke.source.local.PokeLocalDataSource
 import org.sopt.official.data.poke.source.remote.PokeRemoteDataSource
+import org.sopt.official.data.poke.source.remote.withServerMessage
 import org.sopt.official.domain.poke.entity.CheckNewInPoke
 import org.sopt.official.domain.poke.entity.FriendListDetail
 import org.sopt.official.domain.poke.entity.FriendListSummary
@@ -57,27 +58,27 @@ class PokeRepositoryImpl @Inject constructor(
         localDataSource.isAnonymousInPokeOnboarding = false
     }
 
-    override suspend fun checkNewInPoke(): Result<CheckNewInPoke> = suspendRunCatching {
+    override suspend fun checkNewInPoke(): Result<CheckNewInPoke> = pokeRunCatching {
         remoteDataSource.checkNewInPoke()
     }
 
-    override suspend fun getOnboardingPokeUserList(randomType: String?, size: Int): Result<PokeRandomUserList> = suspendRunCatching {
+    override suspend fun getOnboardingPokeUserList(randomType: String?, size: Int): Result<PokeRandomUserList> = pokeRunCatching {
         remoteDataSource.getOnboardingPokeUserList(randomType, size)
     }
 
-    override suspend fun getPokeMe(): Result<PokeUser> = suspendRunCatching {
+    override suspend fun getPokeMe(): Result<PokeUser> = pokeRunCatching {
         remoteDataSource.getPokeMe()
     }
 
-    override suspend fun getPokeFriend(): Result<List<PokeUser>> = suspendRunCatching {
+    override suspend fun getPokeFriend(): Result<List<PokeUser>> = pokeRunCatching {
         remoteDataSource.getPokeFriend()
     }
 
-    override suspend fun getPokeFriendOfFriendList(): Result<List<PokeFriendOfFriendList>> = suspendRunCatching {
+    override suspend fun getPokeFriendOfFriendList(): Result<List<PokeFriendOfFriendList>> = pokeRunCatching {
         remoteDataSource.getPokeFriendOfFriendList()
     }
 
-    override suspend fun getPokeNotificationList(page: Int): Result<PokeNotificationList> = suspendRunCatching {
+    override suspend fun getPokeNotificationList(page: Int): Result<PokeNotificationList> = pokeRunCatching {
         remoteDataSource.getPokeNotificationList(
             getPokeNotificationListRequest =
                 GetPokeNotificationListRequest(
@@ -86,11 +87,11 @@ class PokeRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun getFriendListSummary(): Result<FriendListSummary> = suspendRunCatching {
+    override suspend fun getFriendListSummary(): Result<FriendListSummary> = pokeRunCatching {
         remoteDataSource.getFriendListSummary()
     }
 
-    override suspend fun getFriendListDetail(type: PokeFriendType, page: Int): Result<FriendListDetail> = suspendRunCatching {
+    override suspend fun getFriendListDetail(type: PokeFriendType, page: Int): Result<FriendListDetail> = pokeRunCatching {
         remoteDataSource.getFriendListDetail(
             getFriendListDetailRequest =
                 GetFriendListDetailRequest(
@@ -100,7 +101,7 @@ class PokeRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun getPokeMessageList(messageType: PokeMessageType): Result<PokeMessageList> = suspendRunCatching {
+    override suspend fun getPokeMessageList(messageType: PokeMessageType): Result<PokeMessageList> = pokeRunCatching {
         remoteDataSource.getPokeMessageList(
             getPokeMessageListRequest =
                 GetPokeMessageListRequest(
@@ -109,7 +110,7 @@ class PokeRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun pokeUser(userId: Int, isAnonymous: Boolean, message: String): Result<PokeUser> = suspendRunCatching {
+    override suspend fun pokeUser(userId: Int, isAnonymous: Boolean, message: String): Result<PokeUser> = pokeRunCatching {
         remoteDataSource.pokeUser(
             pokeUserRequest =
                 PokeUserRequest(
@@ -119,4 +120,11 @@ class PokeRepositoryImpl @Inject constructor(
                 ),
         )
     }
+
+    /** 실패를 [PokeServerException] 으로 바꿔, 예외 메시지에는 서버가 내려준 에러 사유만 남긴다. */
+    private suspend inline fun <R> pokeRunCatching(crossinline block: suspend () -> R): Result<R> =
+        suspendRunCatching { block() }.fold(
+            onSuccess = { Result.success(it) },
+            onFailure = { Result.failure(it.withServerMessage()) },
+        )
 }

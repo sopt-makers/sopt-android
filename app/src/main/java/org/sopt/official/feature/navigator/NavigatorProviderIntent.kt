@@ -37,6 +37,7 @@ import org.sopt.official.feature.mypage.soptamp.ui.AdjustSentenceActivity
 import org.sopt.official.feature.notification.SchemeActivity
 import org.sopt.official.feature.notification.all.NotificationActivity
 import org.sopt.official.feature.notification.detail.NotificationDetailActivity
+import org.sopt.official.feature.poke.v2.navigation.PokeDeepLink
 import org.sopt.official.feature.schedule.ScheduleActivity
 import org.sopt.official.model.UserStatus
 import org.sopt.official.stamp.feature.navigation.SoptampMissionArgs
@@ -60,7 +61,7 @@ class NavigatorProviderIntent @Inject constructor(
     override fun getPokeActivityIntent(userStatus: UserStatus): Intent {
         return Intent(context, MainActivity::class.java).apply {
             // MainScreen이 Pke 탭으로 이동 시키기 위한 트리거용
-            putExtra("isPokeDeepLink", true)
+            putExtra(PokeDeepLink.EXTRA_IS_POKE, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
     }
@@ -68,7 +69,7 @@ class NavigatorProviderIntent @Inject constructor(
     override fun getPokeOnboardingActivityIntent(currentGeneration: Int, userStatus: UserStatus): Intent {
         return Intent(context, MainActivity::class.java).apply {
             // MainScreen이 Pke 탭으로 이동 시키기 위한 트리거용
-            putExtra("isPokeDeepLink", true)
+            putExtra(PokeDeepLink.EXTRA_IS_POKE, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
     }
@@ -118,17 +119,15 @@ class NavigatorProviderIntent @Inject constructor(
 
     override fun getPokeNotificationActivityIntent(name: String): Intent {
         return Intent(context, MainActivity::class.java).apply {
-            putExtra("userStatus", name)
-            putExtra("isPokeNotification", true)
+            putExtra(PokeDeepLink.EXTRA_IS_POKE_NOTIFICATION, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
     }
 
     override fun getPokeFriendListSummaryActivityIntent(name: String, friendType: String?): Intent {
         return Intent(context, MainActivity::class.java).apply {
-            putExtra("userStatus", name)
-            putExtra("friendType", friendType)
-            putExtra("isPokeFriendList", true)
+            putExtra(PokeDeepLink.EXTRA_FRIEND_TYPE, friendType)
+            putExtra(PokeDeepLink.EXTRA_IS_POKE_FRIEND_LIST, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
     }
