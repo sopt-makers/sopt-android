@@ -91,8 +91,8 @@ internal fun officialNoticeDummyUiState(notificationId: String): NotificationDet
                 webLink = null,
                 isOfficialNotice = true,
                 imageUrls = persistentListOf("", ""),
-                readCount = 4,
-                unreadCount = 3,
+                readCount = 0,
+                unreadCount = 7,
             ),
         )
 
@@ -106,8 +106,8 @@ internal fun officialNoticeDummyUiState(notificationId: String): NotificationDet
                 webLink = null,
                 isOfficialNotice = true,
                 isConfirmed = true,
-                readCount = 3,
-                unreadCount = 1,
+                readCount = 4,
+                unreadCount = 0,
             ),
         )
 

@@ -27,18 +27,24 @@ package org.sopt.official.feature.notification.detail.readstatus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,6 +54,7 @@ import org.sopt.official.feature.notification.detail.NotificationDetailViewModel
 import org.sopt.official.feature.notification.detail.component.NotificationDetailTopBar
 import org.sopt.official.feature.notification.detail.model.OfficialNoticeMemberModel
 import org.sopt.official.feature.notification.detail.model.OfficialNoticeReadStatusType
+import org.sopt.official.mds.MdsIcons
 import org.sopt.official.mds.components.avatar.MdsAvatar
 import org.sopt.official.mds.components.avatar.MdsAvatarFallbackType
 import org.sopt.official.mds.components.chip.MdsChip
@@ -120,17 +127,53 @@ private fun OfficialNoticeReadStatusScreen(
                 }
             }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(
-                    items = members,
-                    key = { it.memberId }
-                ) { member ->
-                    OfficialNoticeMemberItem(member = member)
+            if (members.isEmpty()) {
+                OfficialNoticeReadStatusEmpty(selectedTab = selectedTab)
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(
+                        items = members,
+                        key = { it.memberId }
+                    ) { member ->
+                        OfficialNoticeMemberItem(member = member)
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OfficialNoticeReadStatusEmpty(
+    selectedTab: OfficialNoticeReadStatusType,
+    modifier: Modifier = Modifier,
+) {
+    val (icon, message) = when (selectedTab) {
+        OfficialNoticeReadStatusType.UNREAD -> MdsIcons.usersCheckFilled to "모든 회원이 공지를 읽었어요!"
+        OfficialNoticeReadStatusType.READ -> MdsIcons.usersXFilled to "아직 공지를 읽은 회원이 없어요."
+    }
+
+    Column(
+        modifier = modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = ImageVector.vectorResource(icon),
+            contentDescription = null,
+            modifier = Modifier.size(80.dp),
+            tint = SoptTheme.colors.fg.neutral.ghost,
+        )
+
+        Spacer(modifier = Modifier.height(SoptTheme.spacing.s16))
+
+        Text(
+            text = message,
+            style = SoptTheme.typography.body1,
+            color = SoptTheme.colors.fg.neutral.ghost,
+        )
     }
 }
 
