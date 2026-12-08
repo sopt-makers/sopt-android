@@ -1,6 +1,6 @@
 /*
  * MIT License
- * Copyright 2023-2025 SOPT - Shout Our Passion Together
+ * Copyright 2023-2026 SOPT - Shout Our Passion Together
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -28,15 +28,19 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.sopt.official.domain.notification.entity.Notification
 import org.sopt.official.domain.notification.usecase.GetNotificationDetailUseCase
 import org.sopt.official.domain.notification.usecase.UpdateNotificationReadingStateUseCase
+import org.sopt.official.feature.notification.detail.model.OfficialNoticeReadStatusType
+import org.sopt.official.feature.notification.detail.model.NotificationDetailUiState
+import org.sopt.official.feature.notification.detail.model.toUiModel
 import timber.log.Timber
-import javax.inject.Inject
 
 @HiltViewModel
 class NotificationDetailViewModel @Inject constructor(
@@ -45,22 +49,39 @@ class NotificationDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val notificationId = savedStateHandle.get<String>("notificationId").orEmpty()
-    private val _notificationDetail = MutableStateFlow<Notification?>(null)
-    val notificationDetail: StateFlow<Notification?> = _notificationDetail.asStateFlow()
+    private val _uiState = MutableStateFlow(NotificationDetailUiState())
+    val uiState: StateFlow<NotificationDetailUiState> = _uiState.asStateFlow()
 
     init {
         getNotificationDetail(notificationId)
     }
 
+    // TODO: 서버 구현 완료 이후 더미 삭제
     fun getNotificationDetail(id: String) {
+        officialNoticeDummyUiState(id)?.let {
+            _uiState.value = it
+            return
+        }
         viewModelScope.launch {
             getNotificationDetailUseCase(id).onSuccess {
-                _notificationDetail.value = it
+                _uiState.value = NotificationDetailUiState(detail = it.toUiModel())
                 updateNotificationReadingState(it.notificationId)
             }.onFailure {
                 Timber.e(it)
             }
         }
+    }
+
+    // TODO: 서버 구현 완료 이후 실제 데이터 반영
+    fun confirmOfficialNotice() {
+        if (_uiState.value.detail?.isOfficialNotice != true) return
+        _uiState.update { it.copy(detail = it.detail?.copy(isConfirmed = true)) }
+    }
+
+    // TODO: 서버 구현 완료 이후 api 연동
+    fun onReadTabClick(tab: OfficialNoticeReadStatusType) {
+        val members = officialNoticeDummyMembers(_uiState.value.detail?.notificationId, tab) ?: persistentListOf()
+        _uiState.update { it.copy(selectedReadTab = tab, readStatusMembers = members) }
     }
 
     private suspend fun updateNotificationReadingState(id: String) {

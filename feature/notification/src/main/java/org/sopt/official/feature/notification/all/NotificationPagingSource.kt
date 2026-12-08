@@ -28,6 +28,7 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import org.sopt.official.domain.notification.entity.NotificationItem
 import org.sopt.official.domain.notification.repository.NotificationRepository
+import org.sopt.official.feature.notification.detail.officialNoticeDummyItems
 
 class NotificationPagingSource(
     private val repository: NotificationRepository,
@@ -45,6 +46,9 @@ class NotificationPagingSource(
 
         val notifications = when (notificationCategory) {
             NotificationCategory.ALL -> repository.getNotificationHistory(page)
+            // TODO: 서버 구현 완료 이후 더미 분기 삭제
+            NotificationCategory.OFFICIAL_NOTICE ->
+                Result.success(if (page == 0) officialNoticeDummyItems else emptyList())
             else -> repository.getNotificationHistoryByCategory(page = page, category = notificationCategory.serverCode)
         }.getOrElse { return LoadResult.Error(it) }
 
