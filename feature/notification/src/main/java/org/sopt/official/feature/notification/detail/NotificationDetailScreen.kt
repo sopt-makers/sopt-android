@@ -72,6 +72,7 @@ import org.sopt.official.mds.theme.SoptTheme
 internal fun NotificationDetailRoute(
     viewModel: NotificationDetailViewModel,
     navigateUp: () -> Unit,
+    navigateToNotificationList: () -> Unit,
     navigateToReadStatus: () -> Unit,
     navigateToLink: (String) -> Unit,
 ) {
@@ -80,6 +81,7 @@ internal fun NotificationDetailRoute(
     NotificationDetailScreen(
         uiState = uiState,
         onBackClick = navigateUp,
+        onBackToListClick = navigateToNotificationList,
         onLinkClick = navigateToLink,
         onConfirmClick = viewModel::confirmOfficialNotice,
         onReadMembersClick = {
@@ -93,6 +95,7 @@ internal fun NotificationDetailRoute(
 private fun NotificationDetailScreen(
     uiState: NotificationDetailUiState,
     onBackClick: () -> Unit,
+    onBackToListClick: () -> Unit,
     onLinkClick: (String) -> Unit,
     onConfirmClick: () -> Unit,
     onReadMembersClick: () -> Unit,
@@ -124,7 +127,7 @@ private fun NotificationDetailScreen(
                     text = "목록으로 돌아가기",
                     type = MdsActionButtonType.PRIMARY,
                     size = MdsActionButtonSize.LARGE,
-                    onClick = onBackClick,
+                    onClick = onBackToListClick,
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
@@ -307,6 +310,7 @@ private fun OfficialNoticeDetailPreview() {
         NotificationDetailScreen(
             uiState = NotificationDetailUiState(detail = previewNotice),
             onBackClick = {},
+            onBackToListClick = {},
             onLinkClick = {},
             onConfirmClick = {},
             onReadMembersClick = {}
@@ -321,6 +325,7 @@ private fun NotificationDetailPreview() {
         NotificationDetailScreen(
             uiState = NotificationDetailUiState(detail = previewNotice.copy(isOfficialNotice = false, imageUrls = persistentListOf())),
             onBackClick = {},
+            onBackToListClick = {},
             onLinkClick = {},
             onConfirmClick = {},
             onReadMembersClick = {}
@@ -335,6 +340,7 @@ private fun DeletedNotificationPreview() {
         NotificationDetailScreen(
             uiState = NotificationDetailUiState(isDeleted = true),
             onBackClick = {},
+            onBackToListClick = {},
             onLinkClick = {},
             onConfirmClick = {},
             onReadMembersClick = {}

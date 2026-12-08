@@ -53,6 +53,7 @@ internal fun NavController.navigateToOfficialNoticeReadStatus(
 internal fun NotificationDetailNavHost(
     viewModel: NotificationDetailViewModel,
     navigateUp: () -> Unit,
+    navigateToNotificationList: () -> Unit,
     navigateToLink: (String) -> Unit,
 ) {
     val navController = rememberNavController()
@@ -65,6 +66,7 @@ internal fun NotificationDetailNavHost(
             NotificationDetailRoute(
                 viewModel = viewModel,
                 navigateUp = navigateUp,
+                navigateToNotificationList = navigateToNotificationList,
                 navigateToReadStatus = {
                     navController.navigateToOfficialNoticeReadStatus(
                         navOptions = navOptions { launchSingleTop = true },

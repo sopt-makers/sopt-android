@@ -71,10 +71,19 @@ class NotificationDetailActivity : AppCompatActivity() {
                 NotificationDetailNavHost(
                     viewModel = viewModel,
                     navigateUp = onBackPressedDispatcher::onBackPressed,
+                    navigateToNotificationList = ::navigateToNotificationList,
                     navigateToLink = ::navigateToLink,
                 )
             }
         }
+    }
+
+    private fun navigateToNotificationList() {
+        startActivity(
+            navigator.getNotificationActivityIntent(userStatus)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        )
+        finish()
     }
 
     private fun navigateToLink(link: String) {
