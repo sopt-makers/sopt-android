@@ -164,7 +164,9 @@ class NotificationActivity : AppCompatActivity() {
                                 )
                             },
                             actions = {
-                                if (state.notificationCategory.isReadAllVisible && notifications.itemCount > 0) {
+                                // TODO: 서버 구현 이후 DEBUG 조건 삭제
+                                val isReadAllVisible = !BuildConfig.DEBUG || state.notificationCategory.isReadAllVisible
+                                if (isReadAllVisible && notifications.itemCount > 0) {
                                     Text(
                                         text = "모두 읽음",
                                         style = SoptTheme.typography.title5,
