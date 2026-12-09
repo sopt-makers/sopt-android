@@ -29,8 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
-import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navOptions
@@ -120,21 +120,29 @@ class MainNavigator(
             )
 
             MainTab.Soptamp -> {
-                navController.navigateToSoptamp(
-                    navOptions = navOptions {
-                        popUpToTabOrHome(tab)
-                        launchSingleTop = true
-                    }
-                )
+                if (isSameTab(tab)) {
+                    popToTabStart(tab)
+                } else {
+                    navController.navigateToSoptamp(
+                        navOptions = navOptions {
+                            popUpTo<Home> { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    )
+                }
             }
 
             MainTab.Appjamtamp -> {
-                navController.navigateToAppjamtamp(
-                    navOptions = navOptions {
-                        popUpToTabOrHome(tab)
-                        launchSingleTop = true
-                    }
-                )
+                if (isSameTab(tab)) {
+                    popToTabStart(tab)
+                } else {
+                    navController.navigateToAppjamtamp(
+                        navOptions = navOptions {
+                            popUpTo<Home> { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    )
+                }
             }
 
             MainTab.Poke -> {
@@ -157,12 +165,9 @@ class MainNavigator(
         }
     }
 
-    private fun NavOptionsBuilder.popUpToTabOrHome(tab: MainTab) {
-        if (isSameTab(tab)) {
-            popUpTo(tab.route) { inclusive = true }
-        } else {
-            popUpTo<Home> { inclusive = true }
-        }
+    private fun popToTabStart(tab: MainTab) {
+        val tabGraph = navController.getBackStackEntry(tab.route).destination as NavGraph
+        navController.popBackStack(tabGraph.startDestinationId, inclusive = false)
     }
 
     fun navigateUp() {
