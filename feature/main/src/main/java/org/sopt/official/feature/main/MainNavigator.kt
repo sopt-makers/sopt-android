@@ -30,6 +30,7 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navOptions
@@ -121,7 +122,7 @@ class MainNavigator(
             MainTab.Soptamp -> {
                 navController.navigateToSoptamp(
                     navOptions = navOptions {
-                        popUpTo<Home> { inclusive = true }
+                        popUpToTabOrHome(tab)
                         launchSingleTop = true
                     }
                 )
@@ -130,7 +131,7 @@ class MainNavigator(
             MainTab.Appjamtamp -> {
                 navController.navigateToAppjamtamp(
                     navOptions = navOptions {
-                        popUpTo<Home> { inclusive = true }
+                        popUpToTabOrHome(tab)
                         launchSingleTop = true
                     }
                 )
@@ -153,6 +154,14 @@ class MainNavigator(
                     }
                 )
             }
+        }
+    }
+
+    private fun NavOptionsBuilder.popUpToTabOrHome(tab: MainTab) {
+        if (isSameTab(tab)) {
+            popUpTo(tab.route) { inclusive = true }
+        } else {
+            popUpTo<Home> { inclusive = true }
         }
     }
 
