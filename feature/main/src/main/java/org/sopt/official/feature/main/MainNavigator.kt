@@ -56,7 +56,7 @@ class MainNavigator(
         get() = navController.currentDestination
 
     fun isSameTab(tab: MainTab): Boolean {
-        return currentDestinationCheck?.hierarchy?.any { it.hasRoute(tab::class) } == true
+        return currentDestinationCheck?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
     }
 
     val startDestination = Home
