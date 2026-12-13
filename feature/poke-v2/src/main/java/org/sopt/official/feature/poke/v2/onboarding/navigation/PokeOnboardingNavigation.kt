@@ -47,4 +47,3 @@ fun NavController.navigateToPokeOnboarding(
     currentGeneration: Int = 0,
     navOptions: NavOptions? = PokeSingleTopNavOptions,
 ) = navigate(PokeOnboarding(currentGeneration, userStatus), navOptions)
-
