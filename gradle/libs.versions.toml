@@ -2,8 +2,8 @@
 compileSdk = "37"
 minSdk = "30"
 targetSdk = "37"
-appVersion = "4.11.0"
-versionCode = "41100"
+appVersion = "4.12.0"
+versionCode = "41200"
 
 kotlin = "2.4.20"
 kotlinx-serialization-json = "1.11.0"
