@@ -1,6 +1,6 @@
 /*
  * MIT License
- * Copyright 2023-2024 SOPT - Shout Our Passion Together
+ * Copyright 2023-2026 SOPT - Shout Our Passion Together
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -49,10 +49,10 @@ internal class RemoteUserDataSource @Inject constructor(
     }
 
     override suspend fun getUserInfo(): UserResponse {
-        return soptampUserService.getUserInformation()
+        return soptampUserService.getUserInformation().data
     }
 
     override suspend fun getUserGeneration(): UserGenerationResponse {
-        return soptampUserService.getGeneration()
+        return soptampUserService.getGeneration().data
     }
 }

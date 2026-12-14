@@ -82,7 +82,7 @@ internal fun AppjamtampMissionRoute(
         viewModel.fetchAppjamMissions(state.currentMissionFilter.isCompleted)
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(viewModel.sideEffect, lifeCycleOwner) {
         viewModel.sideEffect.flowWithLifecycle(lifeCycleOwner.lifecycle)
             .collect { sideEffect ->
                 when (sideEffect) {

@@ -9,14 +9,14 @@ data class XxxResponse(
 
 interface XxxService {
     @GET("xxx/{xxxId}")
-    suspend fun getXxx(@Path("xxxId") xxxId: Long): XxxResponse
+    suspend fun getXxx(@Path("xxxId") xxxId: Long): BaseResponse<XxxResponse> // 공통 응답 형식. data가 null로 올 수 있으면 BaseResponse<XxxResponse?>
 }
 
 internal class XxxRepositoryImpl @Inject constructor( // internal로 만들고 @Binds로 domain 인터페이스에 연결한다
     private val xxxService: XxxService,
 ) : XxxRepository {
     override suspend fun getXxx(xxxId: Long): Result<Xxx> = suspendRunCatching { // runCatching 대신 suspendRunCatching. ViewModel에서 다시 감싸지 않는다
-        xxxService.getXxx(xxxId).toDomain() // DTO는 모듈 밖으로 내보내지 않고 domain 모델을 돌려준다
+        xxxService.getXxx(xxxId).data.toDomain() // DTO는 모듈 밖으로 내보내지 않고 domain 모델을 돌려준다
     }
 }
 ```

@@ -1,6 +1,6 @@
 /*
  * MIT License
- * Copyright 2023-2025 SOPT - Shout Our Passion Together
+ * Copyright 2023-2026 SOPT - Shout Our Passion Together
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -34,6 +34,6 @@ class DefaultScheduleRepository @Inject constructor(
     private val scheduleApi: ScheduleApi,
 ) : ScheduleRepository {
     override suspend fun getScheduleList(): Result<List<Schedule>> = runCatching {
-        scheduleApi.getSchedule().map { it.toDomain() }
+        scheduleApi.getSchedule().data.map { it.toDomain() }
     }
 }

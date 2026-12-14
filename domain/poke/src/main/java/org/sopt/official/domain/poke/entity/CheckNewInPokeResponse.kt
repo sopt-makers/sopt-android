@@ -1,6 +1,6 @@
 /*
  * MIT License
- * Copyright 2023-2024 SOPT - Shout Our Passion Together
+ * Copyright 2023-2026 SOPT - Shout Our Passion Together
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -23,8 +23,6 @@
  * SOFTWARE.
  */
 package org.sopt.official.domain.poke.entity
-
-class CheckNewInPokeResponse : BaseResponse<CheckNewInPoke>()
 
 data class CheckNewInPoke(
     val isNew: Boolean,

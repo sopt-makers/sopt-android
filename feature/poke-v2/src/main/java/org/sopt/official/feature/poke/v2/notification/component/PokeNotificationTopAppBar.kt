@@ -1,6 +1,6 @@
 /*
  * MIT License
- * Copyright 2026 SOPT - Shout Our Passion Together
+ * Copyright 2024-2026 SOPT - Shout Our Passion Together
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -25,6 +25,7 @@
 package org.sopt.official.feature.poke.v2.notification.component
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -64,6 +65,7 @@ internal fun PokeNotificationTopAppBar(
                     .clickable(onClick = onNavigationIconClick)
             )
         },
+        windowInsets = WindowInsets(0),
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = SoptTheme.colors.bg.layer.basement
         )

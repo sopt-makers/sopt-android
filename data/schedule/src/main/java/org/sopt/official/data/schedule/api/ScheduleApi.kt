@@ -1,6 +1,6 @@
 /*
  * MIT License
- * Copyright 2023-2025 SOPT - Shout Our Passion Together
+ * Copyright 2023-2026 SOPT - Shout Our Passion Together
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -26,8 +26,9 @@ package org.sopt.official.data.schedule.api
 
 import org.sopt.official.data.schedule.dto.ScheduleResponse
 import retrofit2.http.GET
+import org.sopt.official.common.network.BaseResponse
 
 interface ScheduleApi {
     @GET("calendar/all")
-    suspend fun getSchedule(): List<ScheduleResponse>
+    suspend fun getSchedule(): BaseResponse<List<ScheduleResponse>>
 }

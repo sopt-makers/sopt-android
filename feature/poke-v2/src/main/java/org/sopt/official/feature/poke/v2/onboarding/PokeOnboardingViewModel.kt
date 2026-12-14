@@ -40,9 +40,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.sopt.official.domain.poke.entity.onApiError
-import org.sopt.official.domain.poke.entity.onFailure
-import org.sopt.official.domain.poke.entity.onSuccess
 import org.sopt.official.domain.poke.type.PokeMessageType
 import org.sopt.official.domain.poke.usecase.CheckNewInPokeOnboardingUseCase
 import org.sopt.official.domain.poke.usecase.GetOnboardingPokeUserListUseCase
@@ -129,11 +126,6 @@ class PokeOnboardingViewModel @Inject constructor(
                         )
                     }
                 }
-                .onApiError { _, _ ->
-                    _uiState.update {
-                        it.copy(isLoading = false, isRefreshing = false, isError = true)
-                    }
-                }
                 .onFailure {
                     _uiState.update {
                         it.copy(isLoading = false, isRefreshing = false, isError = true)
@@ -160,9 +152,6 @@ class PokeOnboardingViewModel @Inject constructor(
                         )
                     }
                 }
-                .onApiError { _, _ ->
-                    _sideEffect.emit(PokeOnboardingSideEffect.ShowError())
-                }
                 .onFailure { throwable ->
                     _sideEffect.emit(PokeOnboardingSideEffect.ShowError(throwable.message))
                 }
@@ -185,30 +174,30 @@ class PokeOnboardingViewModel @Inject constructor(
 
     /** 메시지를 선택해 [PokeOnboardingUiState.pokeTarget] 에게 콕을 보낸다. */
     fun pokeUser(message: PokeMessageUiState) {
-        if (pokeJob?.isActive == true) return
         val target = _uiState.value.pokeTarget ?: return
+        if (pokeJob?.isActive == true) {
+            dismissPokeMessageSheet()
+            viewModelScope.launch {
+                _sideEffect.emit(PokeOnboardingSideEffect.ShowError("이전 콕을 보내는 중이에요. 잠시 후 다시 시도해 주세요."))
+            }
+            return
+        }
         val isAnonymous = _uiState.value.isAnonymous && !target.isAnonymousCheckboxLocked
+
+        // 응답이 느려도 사용자가 다시 누르지 않도록 즉시 닫는다. 결과(성공/실패)는 스낵바와 연출로 알린다.
+        dismissPokeMessageSheet()
 
         pokeJob = viewModelScope.launch {
             pokeUserUseCase(userId = target.userId, isAnonymous = isAnonymous, message = message.content)
                 .onSuccess { response ->
-                    _uiState.update {
-                        it.markPoked(target.userId).copy(
-                            pokeTarget = null, messages = persistentListOf()
-                        )
-                    }
+                    _uiState.update { it.markPoked(target.userId) }
                     _sideEffect.emit(
                         PokeOnboardingSideEffect.PokeCompleted(
-                            response.toPokeResultUiState(requestedFirstMeet = target.isFirstMeet),
+                            response.toPokeResultUiState(requestedFirstMeet = target.isFirstMeet, target = target),
                         ),
                     )
                 }
-                .onApiError { _, _ ->
-                    dismissPokeMessageSheet()
-                    _sideEffect.emit(PokeOnboardingSideEffect.ShowError())
-                }
                 .onFailure { throwable ->
-                    dismissPokeMessageSheet()
                     _sideEffect.emit(PokeOnboardingSideEffect.ShowError(throwable.message))
                 }
         }

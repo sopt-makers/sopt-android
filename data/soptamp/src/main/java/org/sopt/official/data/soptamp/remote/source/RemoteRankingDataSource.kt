@@ -1,6 +1,6 @@
 /*
  * MIT License
- * Copyright 2023-2024 SOPT - Shout Our Passion Together
+ * Copyright 2023-2026 SOPT - Shout Our Passion Together
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -37,13 +37,13 @@ internal class RemoteRankingDataSource @Inject constructor(
 ) : RankingDataSource {
     override suspend fun getRanking(): Result<List<RankData>> {
         return runCatching {
-            rankService.getRanking().toData()
+            rankService.getRanking().data.toData()
         }.validate()
     }
 
     override suspend fun getCurrentTermRanking(): Result<List<RankData>> {
         return runCatching {
-            rankService.getCurrentRanking().toData()
+            rankService.getCurrentRanking().data.toData()
         }.validate()
     }
 

@@ -40,9 +40,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.sopt.official.domain.poke.entity.PokeUser
-import org.sopt.official.domain.poke.entity.onApiError
-import org.sopt.official.domain.poke.entity.onFailure
-import org.sopt.official.domain.poke.entity.onSuccess
 import org.sopt.official.domain.poke.type.PokeFriendType
 import org.sopt.official.domain.poke.type.PokeMessageType
 import org.sopt.official.domain.poke.usecase.GetFriendListDetailUseCase
@@ -97,9 +94,6 @@ class PokeFriendViewModel @Inject constructor(
                 .onSuccess { summary ->
                     _uiState.update { it.copy(sections = summary.toPokeFriendListSections()) }
                 }
-                .onApiError { _, _ ->
-                    emitErrorSnackbar()
-                }
                 .onFailure { throwable ->
                     emitErrorSnackbar(throwable)
                 }
@@ -139,9 +133,6 @@ class PokeFriendViewModel @Inject constructor(
                         )
                     }
                 }
-                .onApiError { _, _ ->
-                    emitErrorSnackbar()
-                }
                 .onFailure { throwable ->
                     emitErrorSnackbar(throwable)
                 }
@@ -170,9 +161,6 @@ class PokeFriendViewModel @Inject constructor(
                             ),
                         )
                     }
-                }
-                .onApiError { _, _ ->
-                    emitErrorSnackbar(isMessageSheet = true)
                 }
                 .onFailure { throwable ->
                     emitErrorSnackbar(throwable, isMessageSheet = true)
@@ -219,7 +207,16 @@ class PokeFriendViewModel @Inject constructor(
 
     fun pokeUser(message: PokeMessageUiState) {
         val sheet = _uiState.value.messageSheet ?: return
-        if (pokeJob?.isActive == true) return
+
+        // 응답이 느려도 사용자가 다시 누르지 않도록 즉시 닫는다. 결과(성공/실패)는 스낵바와 연출로 알린다.
+        closeMessageSheet()
+
+        if (pokeJob?.isActive == true) {
+            viewModelScope.launch {
+                emitErrorSnackbar(message = "이전 콕을 보내는 중이에요. 잠시 후 다시 시도해 주세요.")
+            }
+            return
+        }
 
         pokeJob = viewModelScope.launch {
             pokeUserUseCase(
@@ -228,17 +225,11 @@ class PokeFriendViewModel @Inject constructor(
                 message = message.content,
             )
                 .onSuccess { pokedUser ->
-                    closeMessageSheet()
                     markPokedFriend(userId = sheet.target.userId)
                     getFriendListSummary()
-                    showPokeResult(pokedUser)
-                }
-                .onApiError { _, _ ->
-                    closeMessageSheet()
-                    emitErrorSnackbar()
+                    showPokeResult(pokedUser, target = sheet.target)
                 }
                 .onFailure { throwable ->
-                    closeMessageSheet()
                     emitErrorSnackbar(throwable)
                 }
         }
@@ -262,8 +253,8 @@ class PokeFriendViewModel @Inject constructor(
         }
     }
 
-    private suspend fun showPokeResult(pokedUser: PokeUser) {
-        val user = pokedUser.toPokeUserUiState()
+    private suspend fun showPokeResult(pokedUser: PokeUser, target: PokeUserUiState) {
+        val user = pokedUser.toPokeUserUiState().withAnonymousNameOf(target)
         val relationChange = when {
             user.isBestFriend -> PokeRelationChangeState.BestFriend(user)
             user.isSoulMate -> PokeRelationChangeState.Soulmate(user)
@@ -303,10 +294,11 @@ class PokeFriendViewModel @Inject constructor(
     private suspend fun emitErrorSnackbar(
         throwable: Throwable? = null,
         isMessageSheet: Boolean = false,
+        message: String? = null,
     ) {
         _sideEffect.emit(
             PokeFriendSideEffect.ShowSnackbar(
-                message = throwable?.message ?: "문제가 발생했습니다.",
+                message = message ?: throwable?.message?.takeIf { it.isNotBlank() } ?: "문제가 발생했어요",
                 type = PokeSnackBarType.FAILURE,
                 isMessageSheet = isMessageSheet,
             ),

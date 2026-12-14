@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -39,8 +40,8 @@ import org.sopt.official.feature.home.navigation.Home
 import org.sopt.official.feature.home.navigation.navigateToHome
 import org.sopt.official.feature.mypage.navigation.MyPageGraph
 import org.sopt.official.feature.mypage.navigation.navigateToMyPage
-import org.sopt.official.feature.poke.navigation.PokeGraph
-import org.sopt.official.feature.poke.navigation.navigateToPokeEntry
+import org.sopt.official.feature.poke.v2.navigation.PokeGraph
+import org.sopt.official.feature.poke.v2.navigation.navigateToPoke
 import org.sopt.official.model.UserStatus
 import org.sopt.official.stamp.feature.navigation.navigateToSoptamp
 
@@ -55,7 +56,7 @@ class MainNavigator(
         get() = navController.currentDestination
 
     fun isSameTab(tab: MainTab): Boolean {
-        return currentDestinationCheck?.hierarchy?.any { it.hasRoute(tab::class) } == true
+        return currentDestinationCheck?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
     }
 
     val startDestination = Home
@@ -95,17 +96,13 @@ class MainNavigator(
                 navOptions = navOptions
             )
 
-            MainTab.Poke -> {
-                navController.navigateToPokeEntry(
-                    navOptions = navOptions
-                )
-            }
+            MainTab.Poke -> navController.navigateToPoke(
+                navOptions = navOptions
+            )
 
-            MainTab.MyPage -> {
-                navController.navigateToMyPage(
-                    navOptions = navOptions
-                )
-            }
+            MainTab.MyPage -> navController.navigateToMyPage(
+                navOptions = navOptions
+            )
         }
     }
 
@@ -123,25 +120,33 @@ class MainNavigator(
             )
 
             MainTab.Soptamp -> {
-                navController.navigateToSoptamp(
-                    navOptions = navOptions {
-                        popUpTo<Home> { inclusive = true }
-                        launchSingleTop = true
-                    }
-                )
+                if (isSameTab(tab)) {
+                    popToTabStart(tab)
+                } else {
+                    navController.navigateToSoptamp(
+                        navOptions = navOptions {
+                            popUpTo<Home> { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    )
+                }
             }
 
             MainTab.Appjamtamp -> {
-                navController.navigateToAppjamtamp(
-                    navOptions = navOptions {
-                        popUpTo<Home> { inclusive = true }
-                        launchSingleTop = true
-                    }
-                )
+                if (isSameTab(tab)) {
+                    popToTabStart(tab)
+                } else {
+                    navController.navigateToAppjamtamp(
+                        navOptions = navOptions {
+                            popUpTo<Home> { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    )
+                }
             }
 
             MainTab.Poke -> {
-                navController.navigateToPokeEntry(
+                navController.navigateToPoke(
                     navOptions = navOptions {
                         popUpTo<PokeGraph> { inclusive = true }
                         launchSingleTop = true
@@ -158,6 +163,11 @@ class MainNavigator(
                 )
             }
         }
+    }
+
+    private fun popToTabStart(tab: MainTab) {
+        val tabGraph = navController.getBackStackEntry(tab.route).destination as NavGraph
+        navController.popBackStack(tabGraph.startDestinationId, inclusive = false)
     }
 
     fun navigateUp() {

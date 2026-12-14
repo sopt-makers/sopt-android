@@ -28,6 +28,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavOptions
 import kotlinx.serialization.Serializable
 import org.sopt.official.core.navigation.Route
+import org.sopt.official.feature.poke.v2.navigation.PokeSingleTopNavOptions
 import org.sopt.official.domain.poke.type.PokeFriendType
 
 @Serializable
@@ -37,7 +38,7 @@ data class PokeFriend(
 
 fun NavController.navigateToPokeFriend(
     friendType: PokeFriendType? = null,
-    navOptions: NavOptions? = null,
+    navOptions: NavOptions? = PokeSingleTopNavOptions,
 ) {
     navigate(PokeFriend(friendType?.typeName), navOptions)
 }

@@ -1,6 +1,6 @@
 /*
  * MIT License
- * Copyright 2023-2024 SOPT - Shout Our Passion Together
+ * Copyright 2023-2026 SOPT - Shout Our Passion Together
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -25,17 +25,13 @@
 package org.sopt.official.domain.poke.usecase
 
 import javax.inject.Inject
-import org.sopt.official.domain.poke.entity.ApiResult
 import org.sopt.official.domain.poke.entity.PokeNotificationList
-import org.sopt.official.domain.poke.entity.apiResult
 import org.sopt.official.domain.poke.repository.PokeRepository
 
 class GetPokeNotificationListUseCase @Inject constructor(
     private val repository: PokeRepository
 ) {
-    suspend operator fun invoke(page: Int): ApiResult<PokeNotificationList> {
-        return apiResult {
-            repository.getPokeNotificationList(page)
-        }
+    suspend operator fun invoke(page: Int): Result<PokeNotificationList> {
+        return repository.getPokeNotificationList(page)
     }
 }

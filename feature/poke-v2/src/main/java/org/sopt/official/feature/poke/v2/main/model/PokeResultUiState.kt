@@ -54,14 +54,15 @@ data class PokeResultUiState(
 
 /**
  * @param requestedFirstMeet 콕 요청 시 넘겼던 `isFirstMeet` 값(= 첫 만남 대상에게 보낸 콕인지).
+ * @param target             콕을 보내기 전의 대상. 응답의 익명 이름이 비어 있을 때 보완에 쓴다.
  */
-fun PokeUser.toPokeResultUiState(requestedFirstMeet: Boolean): PokeResultUiState {
-    val userUiState = toPokeUserUiState()
+fun PokeUser.toPokeResultUiState(requestedFirstMeet: Boolean, target: PokeUserUiState): PokeResultUiState {
+    val userUiState = toPokeUserUiState().withAnonymousNameOf(target)
     return PokeResultUiState(
         user = userUiState,
         becameFriend = requestedFirstMeet && !isFirstMeet,
         becameBestFriend = !(requestedFirstMeet && !isFirstMeet) && userUiState.isBestFriend,
         becameSoulmate = !(requestedFirstMeet && !isFirstMeet) && userUiState.isSoulMate,
-        anonymousName = anonymousName,
+        anonymousName = userUiState.anonymousName,
     )
 }

@@ -1,6 +1,6 @@
 /*
  * MIT License
- * Copyright 2025 SOPT - Shout Our Passion Together
+ * Copyright 2025-2026 SOPT - Shout Our Passion Together
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -29,6 +29,10 @@ enum class NotificationCategory(
     val serverCode: String,
 ) {
     ALL("전체알림", "ALL"),
-    NOTICE("공지", "NOTICE"),
-    NEWS("소식", "NEWS")
+    OFFICIAL_NOTICE("공식 공지", "OFFICIAL_NOTICE"),
+    NOTICE("일반 알림", "NOTICE"),
+    NEWS("소식", "NEWS");
+
+    val isReadAllVisible: Boolean
+        get() = this == NOTICE || this == NEWS
 }

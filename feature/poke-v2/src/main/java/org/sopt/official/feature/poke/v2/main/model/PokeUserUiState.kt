@@ -60,6 +60,21 @@ data class PokeUserUiState(
     val displayName: String
         get() = if (isAnonymousVisible && anonymousName.isNotBlank()) anonymousName else userName
 
+    /**
+     * 관계 변화 연출 문구("~님과 ...되었어요")에 쓰는 이름.
+     * 연출 직후 정체 공개 연출이 이어질 수 있어 [displayName] 과 달리 [anonymousName] 을 우선하고,
+     * 처음부터 실명인 상대처럼 익명 이름이 없을 때만 [userName] 을 쓴다.
+     */
+    val celebrationName: String
+        get() = anonymousName.ifBlank { userName }
+
+    /**
+     * 서버는 익명이 해제되는 순간(천생연분 등)의 응답에서 `anonymousName` 을 비워 줄 수 있다.
+     * 그때는 콕을 보내기 전 목록에서 알고 있던 [previous] 의 익명 이름을 이어 쓴다.
+     */
+    fun withAnonymousNameOf(previous: PokeUserUiState): PokeUserUiState =
+        if (anonymousName.isBlank()) copy(anonymousName = previous.anonymousName) else this
+
     val generationPartText: String
         get() = "${userGeneration}기 $userPart"
 

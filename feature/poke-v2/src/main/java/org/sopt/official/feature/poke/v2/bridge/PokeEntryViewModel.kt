@@ -32,9 +32,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.sopt.official.domain.poke.entity.onApiError
-import org.sopt.official.domain.poke.entity.onFailure
-import org.sopt.official.domain.poke.entity.onSuccess
 import org.sopt.official.domain.poke.usecase.CheckNewInPokeUseCase
 import org.sopt.official.feature.poke.v2.bridge.model.PokeEntryUiState
 import javax.inject.Inject
@@ -59,9 +56,6 @@ class PokeEntryViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(isLoading = false, isNewPoke = result.isNew)
                     }
-                }
-                .onApiError { _, _ ->
-                    _uiState.update { it.copy(isLoading = false, isError = true) }
                 }
                 .onFailure {
                     _uiState.update { it.copy(isLoading = false, isError = true) }

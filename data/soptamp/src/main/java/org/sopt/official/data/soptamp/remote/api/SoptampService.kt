@@ -1,6 +1,6 @@
 /*
  * MIT License
- * Copyright 2023-2024 SOPT - Shout Our Passion Together
+ * Copyright 2023-2026 SOPT - Shout Our Passion Together
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -27,14 +27,15 @@ package org.sopt.official.data.soptamp.remote.api
 import org.sopt.official.data.soptamp.remote.model.response.MissionResponse
 import org.sopt.official.data.soptamp.remote.model.response.MissionStatusResponse
 import retrofit2.http.GET
+import org.sopt.official.common.network.BaseResponse
 
 internal interface SoptampService {
     @GET("mission/all")
-    suspend fun getAllMissions(): List<MissionResponse>
+    suspend fun getAllMissions(): BaseResponse<List<MissionResponse>>
 
     @GET("mission/complete")
-    suspend fun getCompleteMissions(): List<MissionStatusResponse>
+    suspend fun getCompleteMissions(): BaseResponse<List<MissionStatusResponse>>
 
     @GET("mission/incomplete")
-    suspend fun getIncompleteMissions(): List<MissionStatusResponse>
+    suspend fun getIncompleteMissions(): BaseResponse<List<MissionStatusResponse>>
 }

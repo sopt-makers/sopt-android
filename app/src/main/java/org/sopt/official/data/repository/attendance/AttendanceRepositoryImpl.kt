@@ -1,6 +1,6 @@
 /*
  * MIT License
- * Copyright 2023-2024 SOPT - Shout Our Passion Together
+ * Copyright 2023-2026 SOPT - Shout Our Passion Together
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -44,9 +44,9 @@ class AttendanceRepositoryImpl @Inject constructor(
     private val attendanceService: AttendanceService,
     private val json: Json
 ) : AttendanceRepository {
-    override suspend fun fetchSoptEvent(): Result<SoptEvent> = runCatching { attendanceService.getSoptEvent().data!!.toEntity() }
+    override suspend fun fetchSoptEvent(): Result<SoptEvent> = runCatching { attendanceService.getSoptEvent().data.toEntity() }
     override suspend fun fetchAttendanceHistory(): Result<AttendanceHistory> =
-        runCatching { attendanceService.getAttendanceHistory().data!!.toEntity() }
+        runCatching { attendanceService.getAttendanceHistory().data.toEntity() }
 
     override suspend fun fetchAttendanceRound(lectureId: Long): Result<AttendanceRound> = runCatching {
         attendanceService.getAttendanceRound(lectureId).data?.toEntity() ?: AttendanceButtonType.ERROR.attendanceRound

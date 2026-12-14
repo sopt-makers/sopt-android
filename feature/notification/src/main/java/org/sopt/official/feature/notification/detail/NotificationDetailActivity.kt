@@ -30,30 +30,6 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import javax.inject.Inject
@@ -63,11 +39,8 @@ import org.sopt.official.common.context.appContext
 import org.sopt.official.common.navigator.NavigatorEntryPoint
 import org.sopt.official.feature.notification.NotificationAnalyticsEvent
 import org.sopt.official.feature.notification.NotificationAnalyticsPropertyKey
+import org.sopt.official.feature.notification.detail.navigation.NotificationDetailNavHost
 import org.sopt.official.feature.notification.toNotificationLinkType
-import org.sopt.official.mds.MdsIcons
-import org.sopt.official.mds.components.button.MdsActionButton
-import org.sopt.official.mds.components.button.MdsActionButtonSize
-import org.sopt.official.mds.components.button.MdsActionButtonType
 import org.sopt.official.mds.theme.SoptTheme
 import org.sopt.official.model.UserStatus
 import org.sopt.official.model.toViewType
@@ -91,115 +64,52 @@ class NotificationDetailActivity : AppCompatActivity() {
     @Inject
     lateinit var tracker: Tracker
 
-    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val notification by viewModel.notificationDetail.collectAsStateWithLifecycle()
-            val context = LocalContext.current
-
             SoptTheme {
-                Scaffold(
-                    modifier = Modifier
-                        .fillMaxSize(),
-                    containerColor = SoptTheme.colors.bg.layer.basement,
-                    topBar = {
-                        CenterAlignedTopAppBar(
-                            title = {
-                                Text(
-                                    text = "알림",
-                                    style = SoptTheme.typography.title5
-                                )
-                            },
-                            navigationIcon = {
-                                Icon(
-                                    imageVector = ImageVector.vectorResource(MdsIcons.chevronLeftOutlined),
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .padding(start = 20.dp)
-                                        .size(24.dp)
-                                        .clickable(onClick = onBackPressedDispatcher::onBackPressed)
-                                )
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = SoptTheme.colors.bg.layer.basement,
-                                titleContentColor = SoptTheme.colors.fg.neutral.bold,
-                                navigationIconContentColor = SoptTheme.colors.fg.neutral.bold
-                            )
-                        )
-                    }
-                ) { innerPadding ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding)
-                            .padding(top = 20.dp, bottom = 16.dp)
-                            .padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(SoptTheme.colors.bg.neutral.ghost)
-                                .padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Text(
-                                text = notification?.title.orEmpty(),
-                                style = SoptTheme.typography.title4,
-                                color = SoptTheme.colors.fg.neutral.bold
-                            )
-
-                            HorizontalDivider(color = SoptTheme.colors.stroke.neutral.subtle)
-
-                            Text(
-                                text = notification?.content.orEmpty(),
-                                style = SoptTheme.typography.body1,
-                                color = SoptTheme.colors.fg.neutral.bold
-                            )
-                        }
-                        if (isValidLinks(deepLink = notification?.deepLink, webLink = notification?.webLink)) {
-                            MdsActionButton(
-                                text = "바로가기",
-                                type = MdsActionButtonType.PRIMARY,
-                                size = MdsActionButtonSize.LARGE,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                val link = notification?.webLink
-                                    ?.takeIf(String::isNotBlank)
-                                    ?: notification?.deepLink
-
-                                tracker.trackViewType(
-                                    event = NotificationAnalyticsEvent.CLICK_LINK_BUTTON,
-                                    viewType = userStatus.toViewType(),
-                                    properties = buildMap {
-                                        notification?.notificationId
-                                            ?.takeIf(String::isNotBlank)
-                                            ?.let { put(NotificationAnalyticsPropertyKey.NOTIFICATION_ID, it) }
-                                        put(
-                                            NotificationAnalyticsPropertyKey.NOTIFICATION_LINK_TYPE,
-                                            link.toNotificationLinkType().value,
-                                        )
-                                    },
-                                )
-
-                                context.startActivity(
-                                    navigator.getSchemeActivityIntent(
-                                        notificationId = notification?.notificationId.orEmpty(),
-                                        link = link.orEmpty()
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
+                NotificationDetailNavHost(
+                    viewModel = viewModel,
+                    navigateUp = onBackPressedDispatcher::onBackPressed,
+                    navigateToNotificationList = ::navigateToNotificationList,
+                    navigateToLink = ::navigateToLink,
+                )
             }
         }
     }
 
-    private fun isValidLinks(deepLink: String?, webLink: String?): Boolean =
-        !deepLink.isNullOrBlank() || !webLink.isNullOrBlank()
+    private fun navigateToNotificationList() {
+        startActivity(
+            navigator.getNotificationActivityIntent(userStatus)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        )
+        finish()
+    }
+
+    private fun navigateToLink(link: String) {
+        val notificationId = viewModel.uiState.value.detail?.notificationId.orEmpty()
+
+        tracker.trackViewType(
+            event = NotificationAnalyticsEvent.CLICK_LINK_BUTTON,
+            viewType = userStatus.toViewType(),
+            properties = buildMap {
+                notificationId
+                    .takeIf(String::isNotBlank)
+                    ?.let { put(NotificationAnalyticsPropertyKey.NOTIFICATION_ID, it) }
+                put(
+                    NotificationAnalyticsPropertyKey.NOTIFICATION_LINK_TYPE,
+                    link.toNotificationLinkType().value,
+                )
+            },
+        )
+
+        startActivity(
+            navigator.getSchemeActivityIntent(
+                notificationId = notificationId,
+                link = link
+            )
+        )
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

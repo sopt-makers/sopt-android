@@ -65,7 +65,6 @@ include(
     ":feature:home",
     ":feature:mypage",
     ":feature:notification",
-    ":feature:poke",
     ":feature:schedule",
     ":feature:soptamp",
     ":feature:soptlog",

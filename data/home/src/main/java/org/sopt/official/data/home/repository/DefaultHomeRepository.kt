@@ -49,41 +49,41 @@ internal class DefaultHomeRepository @Inject constructor(
 ) : HomeRepository {
 
     override suspend fun getRecentCalendar(): Result<RecentCalendar> =
-        suspendRunCatching { calendarApi.getRecentCalendar().toDomain() }
+        suspendRunCatching { calendarApi.getRecentCalendar().data.toDomain() }
 
     override suspend fun getHomeDescription(): Result<UserDescription> =
-        suspendRunCatching { homeApi.getHomeDescription().toDomain() }
+        suspendRunCatching { homeApi.getHomeDescription().data.toDomain() }
 
     override suspend fun getHomeAppService(forceRefresh: Boolean): Result<HomeAppServiceInfo> =
         suspendRunCatching {
             if (forceRefresh) {
-                homeAppServiceCache.refresh { homeApi.getHomeAppService().toDomain() }
+                homeAppServiceCache.refresh { homeApi.getHomeAppService().data.toDomain() }
             } else {
-                homeAppServiceCache.getOrFetch { homeApi.getHomeAppService().toDomain() }
+                homeAppServiceCache.getOrFetch { homeApi.getHomeAppService().data.toDomain() }
             }
         }
 
     override suspend fun getTabAppService(forceRefresh: Boolean): Result<HomeAppServiceInfo> =
         suspendRunCatching {
             if (forceRefresh) {
-                tabAppServiceCache.refresh { homeApi.getTabAppService().toDomain() }
+                tabAppServiceCache.refresh { homeApi.getTabAppService().data.toDomain() }
             } else {
-                tabAppServiceCache.getOrFetch { homeApi.getTabAppService().toDomain() }
+                tabAppServiceCache.getOrFetch { homeApi.getTabAppService().data.toDomain() }
             }
         }
 
     override fun observeTabAppService(): Flow<HomeAppServiceInfo?> = tabAppServiceCache.data
 
     override suspend fun getHomeReviewForm(): Result<ReviewForm> =
-        suspendRunCatching { homeApi.getReviewForm().toDomain() }
+        suspendRunCatching { homeApi.getReviewForm().data.toDomain() }
 
     override suspend fun getHomeFloatingToast(): Result<FloatingToast> =
-        suspendRunCatching { homeApi.getHomeFloatingToast().toDomain() }
+        suspendRunCatching { homeApi.getHomeFloatingToast().data.toDomain() }
 
     override suspend fun getHomePopularPosts(): Result<List<PopularPost>> =
-        suspendRunCatching { homeApi.getHomePopularPosts().popularPosts.map { it.toDomain() } }
+        suspendRunCatching { homeApi.getHomePopularPosts().data.popularPosts.map { it.toDomain() } }
 
     override suspend fun getHomeLatestPosts(): Result<List<LatestPost>> {
-        return suspendRunCatching { homeApi.getHomeLatestPosts().recentPosts.map { it.toDomain() } }
+        return suspendRunCatching { homeApi.getHomeLatestPosts().data.recentPosts.map { it.toDomain() } }
     }
 }

@@ -40,6 +40,7 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.analytics)
     implementation(projects.core.model)
+    implementation(projects.core.navigation)
 
     implementation(platform(libs.firebase))
     implementation(libs.bundles.firebase)
@@ -52,5 +53,4 @@ dependencies {
     implementation(libs.coil.core)
     implementation(libs.android.lottie)
     implementation(libs.fragment.ktx)
-    implementation(libs.dotsindicator)
 }
