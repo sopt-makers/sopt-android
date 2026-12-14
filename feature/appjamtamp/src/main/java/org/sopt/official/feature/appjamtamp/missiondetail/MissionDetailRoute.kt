@@ -57,9 +57,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
-import com.airbnb.lottie.compose.LottieCompositionSpec
-import com.airbnb.lottie.compose.animateLottieCompositionAsState
-import com.airbnb.lottie.compose.rememberLottieComposition
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import org.sopt.official.designsystem.SoptTheme
@@ -81,6 +78,7 @@ import org.sopt.official.feature.appjamtamp.missiondetail.component.ProfileTag
 import org.sopt.official.feature.appjamtamp.missiondetail.model.DetailViewType
 import org.sopt.official.feature.appjamtamp.model.ImageModel
 import org.sopt.official.feature.appjamtamp.model.Stamp
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 internal fun MissionDetailRoute(
@@ -112,14 +110,6 @@ internal fun MissionDetailRoute(
         }
     }
 
-    val lottieComposition by rememberLottieComposition(
-        spec = LottieCompositionSpec.RawRes(lottieResId),
-    )
-    val progress by animateLottieCompositionAsState(
-        composition = lottieComposition,
-        isPlaying = showPostSubmissionBadge,
-    )
-
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         viewModel.flushClap()
     }
@@ -131,15 +121,6 @@ internal fun MissionDetailRoute(
                     is MissionDetailSideEffect.NavigateUp -> navigateUp()
                 }
             }
-    }
-
-    LaunchedEffect(showPostSubmissionBadge) {
-        if (showPostSubmissionBadge) {
-            snapshotFlow { progress >= 0.99f && !uiState.isLoading }.first { it }
-            delay(500L)
-            viewModel.updateShowPostSubmissionBadge()
-            navigateUp()
-        }
     }
 
     if (uiState.viewType == DetailViewType.WRITE) {
@@ -242,8 +223,13 @@ internal fun MissionDetailRoute(
 
     if (showPostSubmissionBadge) {
         PostSubmissionBadge(
-            composition = lottieComposition,
-            progress = progress
+            lottieRes = lottieResId,
+            onAnimationEnd = {
+                snapshotFlow { !uiState.isLoading }.first { it }
+                delay(500L.milliseconds)
+                viewModel.updateShowPostSubmissionBadge()
+                navigateUp()
+            },
         )
     }
 }
