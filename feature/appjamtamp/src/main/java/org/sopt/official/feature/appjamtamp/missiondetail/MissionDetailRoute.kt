@@ -81,6 +81,7 @@ import org.sopt.official.feature.appjamtamp.missiondetail.component.ProfileTag
 import org.sopt.official.feature.appjamtamp.missiondetail.model.DetailViewType
 import org.sopt.official.feature.appjamtamp.model.ImageModel
 import org.sopt.official.feature.appjamtamp.model.Stamp
+import org.sopt.official.mds.theme.SoptTheme as MdsSoptTheme
 
 @Composable
 internal fun MissionDetailRoute(
@@ -309,6 +310,8 @@ private fun MyEmptyMissionDetailScreen(
             onValueChange = onMemoChange,
             isEditable = true
         )
+
+        Spacer(modifier = Modifier.height(MdsSoptTheme.spacing.s32))
 
         Spacer(modifier = Modifier.weight(1f))
 
