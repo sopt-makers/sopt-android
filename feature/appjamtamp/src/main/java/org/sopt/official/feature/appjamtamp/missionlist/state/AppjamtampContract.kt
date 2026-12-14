@@ -33,7 +33,7 @@ data class AppjamtampMissionState(
     val reportUrl: String = "",
     val teamName: String = "",
     val missionList: AppjamtampMissionListUiModel = AppjamtampMissionListUiModel(),
-    val currentMissionFilter: MissionFilter = MissionFilter.APPJAM,
+    val currentMissionFilter: MissionFilter = MissionFilter.ALL,
     val userStatus: UserStatus = UserStatus.UNAUTHENTICATED
 )
 

@@ -33,8 +33,7 @@ enum class MissionFilter(
 ) {
     ALL("전체 미션", null),
     COMPLETED("완료 미션", true),
-    UNCOMPLETED("미완료 미션", false),
-    APPJAM("앱잼 미션", null);
+    UNCOMPLETED("미완료 미션", false);
 
     companion object {
         fun getTitleOfMissionsList(): ImmutableList<String> = MissionFilter.entries.map { it.text }.toImmutableList()
