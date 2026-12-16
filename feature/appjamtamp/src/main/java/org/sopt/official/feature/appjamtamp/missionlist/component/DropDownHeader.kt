@@ -116,7 +116,7 @@ private fun DropDownMenuButton(
     onMenuClick: (String) -> Unit = {},
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
-    var selectedIndex by remember { mutableIntStateOf(3) }
+    var selectedIndex by remember { mutableIntStateOf(0) }
     Box {
         Icon(
             imageVector = ImageVector.vectorResource(
